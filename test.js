@@ -103,3 +103,31 @@ for(const [b,c,v,z,title,body] of henryKo){
  a.match(title+body,/[가-힣]/u);
 }
 console.log('PASS: Korean commentary source links use the selected chapters; Korean guides match concise commentary ranges');
+const {commentaryLinks,sermonLinks}=require('./dist/app.js');
+let dynCommentary=0,dynSermons=0;
+for(const [b,chs] of Object.entries(d)) for(const c of Object.keys(chs)){
+ const cl=commentaryLinks(b,+c,+c);
+ a.ok(cl.length>=3,b+' '+c+' dynamic commentary');
+ for(const [title,url] of cl){a.match(title,/[가-힣]/u);a.equal(new URL(url).protocol,'https:');}
+ const sl=sermonLinks(b,+c,+c);
+ a.ok(sl.length>=2,b+' '+c+' dynamic sermons');
+ for(const [title,url] of sl){a.match(title,/[가-힣]/u);a.equal(new URL(url).protocol,'https:');}
+ dynCommentary+=cl.length;dynSermons+=sl.length;
+}
+a.ok(commentaryLinks('PSA',23,23).some(([,u])=>u==='https://archive.spurgeon.org/treasury/ps023.php'));
+a.ok(commentaryLinks('PSA',119,119).some(([,u])=>u==='https://www.treasuryofdavid.com/en/psalm119'));
+a.ok(commentaryLinks('ROM',14,14).some(([,u])=>u.endsWith('/Rom.14.1-Rom.14.23')));
+a.ok(commentaryLinks('ROM',16,16).some(([,u])=>u.endsWith('/Rom.16.1-Rom.16.27')));
+a.ok(commentaryLinks('3JN',1,1).some(([,u])=>u.endsWith('/3John.1.1-3John.1.15')));
+a.ok(commentaryLinks('JHN',14,15).length>=6);
+a.ok(sermonLinks('JHN',14,15).some(([,u])=>u==='https://www.desiringgod.org/scripture/john/14/messages'));
+a.ok(sermonLinks('PSA',23,23).some(([,u])=>u.startsWith('https://www.spurgeon.org/search?scripture_chapter=Psalms')));
+a.ok(sermonLinks('PSA',23,23).some(([,u])=>u==='https://learn.ligonier.org/scripture/psalms-23'));
+const keyChapters={GEN:[1,3,12,22],EXO:[3,20],JOS:[1],PSA:[1,8,19,27,46,51,90,91,103,121,139],PRO:[3],ECC:[3],ISA:[6,40,53,55],JER:[29],MIC:[6],MAT:[5,7,11,28],MRK:[10],LUK:[10],JHN:[1,10,14],ACT:[1,2],ROM:[1,5,12],'1CO':[15],GAL:[2,5],EPH:[2,6],PHP:[2,4],COL:[1,3],HEB:[11,12],JAS:[1,2],'1PE':[2],'1JN':[4],REV:[21]};
+for(const [b,cs] of Object.entries(keyChapters)) for(const c of cs){
+ a.ok(notes.some(x=>x[0]===b&&x[1]===c),'key note '+b+' '+c);
+ a.ok(commentary.some(x=>x[0]===b&&x[1]===c),'key commentary '+b+' '+c);
+ a.ok(sermons.some(x=>x[0]===b&&x[1]===c),'key sermon '+b+' '+c);
+ a.ok(henryKo.some(x=>x[0]===b&&x[1]===c),'key henryKo '+b+' '+c);
+}
+console.log('PASS: dynamic commentary/sermon archive links cover all 1189 chapters and 56 key chapters have notes, commentary, sermons, henryKo', {commentaryLinks:dynCommentary,sermonLinks:dynSermons,keyChapters:Object.values(keyChapters).reduce((n,x)=>n+x.length,0)});
