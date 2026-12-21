@@ -61,16 +61,20 @@ const footTranslation=(kind,source,translations)=>{
 };
 const getKoreanVerse=(edition,b,c,v)=>{
  const verses=edition?.verses??{};
+ const clean=text=>text&&text!=="(없음)"?text:"";
+ const joined=(ch,a,z)=>[ch?.[a],ch?.[z]].map(clean).filter(Boolean).join("\n");
  if(b==="ROM"&&+c===14&&+v>=24&&+v<=26){
   const original=+v+1;
-  return {text:verses.ROM?.[16]?.[original]??"", reference:"한글 로마서 16:"+original};
+  return {text:clean(verses.ROM?.[16]?.[original]??""), reference:"한글 개역한글판 로마서 16:"+original};
  }
  if(b==="ROM"&&+c===16&&+v===25)return {text:"", reference:"이 대목은 WEB 14:24–26에서 한영으로 읽을 수 있습니다."};
- if(b==="3JN"&&+c===1&&+v===14){
-  const ch=verses["3JN"]?.[1];
-  return {text:[ch?.[14],ch?.[15]].filter(Boolean).join("\n"), reference:"한글 요한삼서 1:14–15"};
- }
- return {text:verses[b]?.[c]?.[v]??"",reference:""};
+ if(b==="3JN"&&+c===1&&+v===14)return {text:joined(verses["3JN"]?.[1],14,15), reference:"한글 개역한글판 요한삼서 1:14–15"};
+ if(b==="SNG"&&+c===6&&+v===13)return {text:joined(verses.SNG?.[6],13,14), reference:"한글 개역한글판 아가 6:13–14"};
+ if(b==="2CO"&&+c===13&&+v===14)return {text:clean(verses["2CO"]?.[13]?.[13]??""), reference:"한글 개역한글판 고린도후서 13:13"};
+ if(b==="1SA"&&+c===30&&+v===31)return {text:"", reference:"한글 개역한글판은 사무엘상 30:30에 30–31절을 함께 싣습니다."};
+ const raw=verses[b]?.[c]?.[v]??"";
+ if(raw==="(없음)")return {text:"", reference:"개역한글판에는 이 절이 없습니다."};
+ return {text:raw,reference:""};
 };
 // Korean reading guides paraphrase the public-domain English concise commentary.
 const henryKo=[
@@ -668,16 +672,21 @@ function englishCompareRows(book,c,v,d,w,data,enCompare){
  }
  return rows;
 }
-if(typeof module!=="undefined")module.exports={meta,notes,commentary,sermons,matchRef,parseLocalRef,overlap,orderRange,rank,localizeReference,footTranslation,getKoreanVerse,koreanCommentaryLinks,commentaryLinks,sermonLinks,henryKo,englishEditionMeta,chapterVerseNumbers,englishCompareRows};
+const englishVerseText=(editionKey,b,c,v,data,enCompare)=>editionKey==="web"?(data?.[b]?.[c]?.[v]??""):(enCompare?.[editionKey]?.[b]?.[c]?.[v]??"");
+if(typeof module!=="undefined")module.exports={meta,notes,commentary,sermons,matchRef,parseLocalRef,overlap,orderRange,rank,localizeReference,footTranslation,getKoreanVerse,koreanCommentaryLinks,commentaryLinks,sermonLinks,henryKo,englishEditionMeta,chapterVerseNumbers,englishCompareRows,englishVerseText};
 if(typeof document!=="undefined")main();
 function main(){
 const data=JSON.parse($("bible-data").textContent);
-const korean=window.MALSSUM_OTB_KO;
+const korean=window.MALSSUM_KRV_KO;
 const enCompare=window.MALSSUM_EN_COMPARE??{};
 const ids=meta.filter(x=>data[x[0]]);
 const indexes=Object.fromEntries(ids.map(x=>[x[0],x]));
 const all=ids.flatMap(([b])=>Object.keys(data[b]).map(c=>[b,+c]));
-let book=data.PSA?"PSA":ids[0][0], chapter=data.PSA?.[23]?23:all[0][1], tab="note", mode="study", selection=null, picking=false, anchor=null;
+let book=data.PSA?"PSA":ids[0][0], chapter=data.PSA?.[23]?23:all[0][1], tab="note", selection=null, picking=false, anchor=null;
+const editionPicks={web:"enPickWeb",bsb:"enPickBsb",kjv:"enPickKjv"};
+const enabled={web:true,bsb:false,kjv:false};
+const activeEditions=()=>englishEditionMeta.filter(([k])=>enabled[k]);
+const updateEditionLabel=()=>{const names=activeEditions().map(x=>x[1]);$("edition").textContent="개역한글판"+(names.length?" · "+names.join(" · "):"");};
 const node=(tag,s,cls)=>{const x=document.createElement(tag);if(s!==null)x.textContent=s;if(cls)x.className=cls;return x;};
 const option=(label,value)=>{const o=node("option",label);o.value=value;return o;};
 const label=(b,c,v)=>indexes[b][1]+" "+c+(v?":"+v:"장");
@@ -815,43 +824,32 @@ function renderStudy(){
   if(dsl.length){p.append(node("h3","장별 설교 아카이브","listhead"),node("p","선택한 각 장에 맞는 설교 모음과 본문 자료로 연결합니다.","muted small"));appendLinkList(p,dsl,6);}
  }
 }
-function renderEnglishCompare(){
- const host=$("englishCompareBody");if(!host)return;
- const [c,v,d,w]=selection;
- $("englishCompareTitle").textContent="구절별 영문 비교 · "+rangeLabel(book,c,v,d,w);
- host.replaceChildren();
- const rows=englishCompareRows(book,c,v,d,w,data,enCompare);
- if(!rows.length){host.append(node("p","선택한 구간에 비교할 영문 본문이 없습니다.","muted"));return;}
- for(const row of rows){
-  const card=node("article",null,"en-compare-verse");
-  card.dataset.verse=String(row.verse);card.dataset.chapter=String(row.chapter);
-  const ref=node("div",null,"en-compare-ref");
-  ref.append(node("strong",label(book,row.chapter,row.verse)),node("span",row.verse+"절","badge"));
-  card.append(ref);
-  const cols=node("div",null,"en-compare-cols");
-  for(const [key,tag,editionName] of englishEditionMeta){
-   const col=node("div",null,"en-compare-col en-compare-"+key);
-   col.dataset.edition=key;
-   const head=node("div");
-   head.append(node("span",tag,"en-compare-version"),node("span",editionName,"en-compare-name"));
-   const text=row[key];
-   const para=node("p",text||"이 역본에는 이 절의 본문이 없습니다.",text?"":"en-compare-missing");
-   if(text)para.lang="en";
-   col.append(head,para);cols.append(col);
+function renderVerses(){
+ const container=$("verses");container.replaceChildren();
+ const chapterData=data[book][chapter];
+ const active=activeEditions();
+ for(const [k,t] of Object.entries(chapterData)){
+  const line=node("button",null,"verse");line.type="button";line.dataset.verse=k;
+  const pair=node("span",null,"verse-pair"+(active.length?"":" ko-only"));
+  const local=getKoreanVerse(korean,book,chapter,k);
+  const ko=node("span",local.text||(!korean?"한글 본문을 불러오지 못했습니다.":local.reference||"이 판본에는 해당 절의 한글 본문이 없습니다."),"parallel-ko"+(local.text?"":" missing-verse"));ko.lang="ko";
+  const title=korean?.headings?.[book]?.[chapter]?.[k];if(title)ko.prepend(node("span",title,"verse-caption"));
+  if(local.text&&local.reference)ko.append(node("span",local.reference,"verse-caption edition-reference"));
+  pair.append(ko);
+  if(active.length){
+   const box=node("span",null,"en-versions");
+   for(const [ed,tag] of active){
+    const wrap=node("span",null,"en-version");wrap.dataset.edition=ed;
+    const text=englishVerseText(ed,book,chapter,k,data,enCompare);
+    wrap.append(node("span",tag,"en-version-tag"));
+    const en=node("span",text||"이 역본에는 이 절의 본문이 없습니다.","en-version-text"+(text?"":" missing-verse"));if(text)en.lang="en";
+    wrap.append(en);box.append(wrap);
+   }
+   pair.append(box);
   }
-  card.append(cols);host.append(card);
+  const foot=bookFoot(book,chapter,+k);if(foot.length)pair.append(node("small","각주·참조 "+foot.length,"verseinfo"));
+  line.append(node("span",k,"num"),pair);line.addEventListener("click",()=>select(+k));container.append(line);
  }
-}
-function setMode(next){
- if(!["compare","study"].includes(next))return;
- mode=next;
- for(const b of document.querySelectorAll("[data-mode]"))b.setAttribute("aria-pressed",b.dataset.mode===mode);
- $("studyLayout").hidden=false;
- $("studyLayout").classList.toggle("compare-mode",mode==="compare");
- $("study").hidden=mode==="compare";
- $("englishCompare").hidden=mode!=="compare";
- $("query").placeholder="시편 23:1–6, 3-10 또는 목자";
- if(mode==="compare")paint();
 }
 function paint(){
  const [c,v,d,w]=selection;
@@ -861,32 +859,19 @@ function paint(){
  $("rangeHelp").textContent=picking?(anchor?"이제 마지막 절을 누르세요. 다음 장으로 이동해도 시작 절이 유지됩니다.":"시작 절을 먼저 누르세요."):"구간 선택을 누른 뒤 시작 절과 끝 절을 차례로 누르세요.";
  $("rangeView").textContent=rangeLabel(book,c,v,d,w)+" 자료 보기";
  renderStudy();
- if(mode==="compare")renderEnglishCompare();
 }
 function select(v){
  if(picking&&!anchor){anchor=[chapter,v];selection=[chapter,v,chapter,v];paint();return;}
  if(picking&&anchor){selection=orderRange(...anchor,chapter,v);picking=false;anchor=null;}
  else selection=[chapter,v,chapter,v];
- paint();if(isMobile()){if(mode==="compare"){const ec=$("englishCompare");if(ec&&!ec.hidden)ec.scrollIntoView({block:"start"});}else goStudy();}
+ paint();if(isMobile())goStudy();
 }
 function show(b,c,v=null,endC=null,endV=null,stay=false){
  if(b!==book){picking=false;anchor=null;selection=null;}
  book=b;chapter=c;$("book").value=b;$("chapter").replaceChildren(...Object.keys(data[b]).map(k=>option(k+"장",k)));$("chapter").value=c;
  $("title").textContent=label(b,c);
- const container=$("verses");container.replaceChildren();
  const chapterData=data[b][c];
- for(const [k,t] of Object.entries(chapterData)){
-  const line=node("button",null,"verse");line.type="button";line.dataset.verse=k;
-  const pair=node("span",null,"verse-pair");
-  const local=getKoreanVerse(korean,b,c,k);
-  const en=node("span",t||"이 절에 해당하는 WEB 영어 본문이 없습니다.","parallel-en"+(t?"":" missing-verse"));en.lang=t?"en":"ko";
-  const ko=node("span",local.text||(!korean?"한글 본문을 불러오지 못했습니다.":local.reference||"이 판본에는 해당 절의 한글 본문이 없습니다."),"parallel-ko"+(local.text?"":" missing-verse"));ko.lang="ko";
-  const title=korean?.headings?.[b]?.[c]?.[k];if(title)ko.prepend(node("span",title,"verse-caption"));
-  if(local.text&&local.reference)ko.append(node("span",local.reference,"verse-caption edition-reference"));
-  pair.append(ko,en);
-  const foot=bookFoot(b,c,+k);if(foot.length)pair.append(node("small","각주·참조 "+foot.length,"verseinfo"));
-  line.append(node("span",k,"num"),pair);line.addEventListener("click",()=>select(+k));container.append(line);
- }
+ renderVerses();
  const i=all.findIndex(([bb,cc])=>bb===b&&cc===c);
  $("prev").disabled=i<1;$("next").disabled=i>=all.length-1;
  if(!(stay&&selection)){
@@ -897,7 +882,6 @@ function show(b,c,v=null,endC=null,endV=null,stay=false){
  paint();
 }
 ids.forEach(([b,k])=>$("book").add(option(k,b)));
-$("edition").textContent="한글 OTB · 영어 WEB";
 $("book").addEventListener("change",()=>show($("book").value,+Object.keys(data[$("book").value])[0]));
 $("chapter").addEventListener("change",()=>show(book,+$("chapter").value,null,null,null,picking||selection[0]!==selection[2]));
 const step=n=>{const i=all.findIndex(([b,c])=>book===b&&chapter===c);if(all[i+n])show(...all[i+n],null,null,null,picking||selection[0]!==selection[2]);};
@@ -926,7 +910,6 @@ $("search").onsubmit=e=>{
   else missing();
   return;
  }
- if(mode!=="study")setMode("study");
  const q=raw.normalize("NFC").toLowerCase(),rows=[];for(const [b,c] of all){for(const [v,t] of Object.entries(data[b][c])){
   const k=getKoreanVerse(korean,b,c,v).text;
   if(k.normalize("NFC").toLowerCase().replace(/\s+/g," ").includes(q))rows.push([b,c,+v,k]);
@@ -938,13 +921,11 @@ $("search").onsubmit=e=>{
  rows.slice(0,40).forEach(([b,c,v,t])=>{const x=node("button",label(b,c,v)+" · "+t.slice(0,140));x.type="button";x.onclick=()=>{panel.hidden=true;show(b,c,v);$("verses").querySelector('[data-verse="'+v+'"]')?.scrollIntoView({block:"nearest"});};panel.append(x);});
 };
 show(book,chapter,4);
-for(const b of document.querySelectorAll("[data-mode]"))b.onclick=()=>setMode(b.dataset.mode);
-setMode("study");
-$("compareChapter").onclick=()=>{
- const nums=chapterVerseNumbers(book,chapter,data,enCompare);
- if(!nums.length)return;
- picking=false;anchor=null;
- selection=[chapter,nums[0],chapter,nums[nums.length-1]];
- paint();
-};
+for(const [k] of englishEditionMeta){
+ const box=$(editionPicks[k]);
+ if(!box)continue;
+ box.checked=!!enabled[k];
+ box.addEventListener("change",()=>{enabled[k]=box.checked;renderVerses();updateEditionLabel();paint();});
+}
+updateEditionLabel();
 }
