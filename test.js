@@ -9,6 +9,23 @@ a.deepEqual(matchRef("요한복음15장5절",meta),["JHN",15,5]);
 a.deepEqual(matchRef("1 John 4:8",meta),["1JN",4,8]);
 a.deepEqual(matchRef("시편 23장",meta),["PSA",23,null]);
 a.equal(matchRef("shepherd",meta),null);
+const {parseLocalRef}=require("./dist/app.js");
+a.deepEqual(parseLocalRef("1"),{chapter:null,from:1,to:1});
+a.deepEqual(parseLocalRef("1절"),{chapter:null,from:1,to:1});
+a.deepEqual(parseLocalRef("3절"),{chapter:null,from:3,to:3});
+a.deepEqual(parseLocalRef("3-10"),{chapter:null,from:3,to:10});
+a.deepEqual(parseLocalRef("3–10"),{chapter:null,from:3,to:10});
+a.deepEqual(parseLocalRef("3~10"),{chapter:null,from:3,to:10});
+a.deepEqual(parseLocalRef("3절-10절"),{chapter:null,from:3,to:10});
+a.deepEqual(parseLocalRef("23장"),{chapter:23,from:null,to:null});
+a.deepEqual(parseLocalRef("23:4"),{chapter:23,from:4,to:4});
+a.deepEqual(parseLocalRef("23:1-6"),{chapter:23,from:1,to:6});
+a.deepEqual(parseLocalRef("23장 1-6절"),{chapter:23,from:1,to:6});
+a.equal(parseLocalRef("목자"),null);
+a.equal(parseLocalRef("shepherd"),null);
+a.equal(parseLocalRef("1 John 4:8"),null);
+a.equal(matchRef("1",meta),null);
+a.equal(matchRef("3-10",meta),null);
 a.deepEqual(orderRange(15,9,14,31),[14,31,15,9]);
 a.ok(overlap(["JHN",15,7,8],"JHN",14,31,15,7));
 a.ok(!overlap(["JHN",15,8,10],"JHN",14,31,15,7));
@@ -212,7 +229,7 @@ const html=fs.readFileSync('./dist/index.html','utf8');const blob=html.split('id
 a.match(html,/id="englishCompare" class="english-compare"[^>]*hidden/);
 a.match(html,/id="compareChapter">이 장 전체 비교</);
 a.match(html,/<script src="english-compare\.js\?v=01"><\/script>/);
-a.match(html,/<script src="app\.js\?v=10"><\/script>/);
+a.match(html,/<script src="app\.js\?v=11"><\/script>/);
 const fakeDoc={_ids:{},_modes:[]};
 fakeDoc.createElement=tag=>new FakeEl(tag,fakeDoc);
 fakeDoc.getElementById=id=>fakeDoc._ids[id]??null;
@@ -271,3 +288,66 @@ a.equal(ids.englishCompare.hidden,true); a.equal(ids.studyLayout.hidden,true); a
 a.equal(ids.officialTitle.textContent,'개역개정 · NIV'); a.match(ids.officialGuide.textContent,/대한성서공회/);
 a.ok(!ids.studyLayout.classList.contains('compare-mode'));
 console.log('PASS: compare mode DOM renders per-verse WEB/BSB/KJV columns, updates on verse click/range pick/chapter button, and hides in bilingual mode');
+// ---- 숫자·절·구간 검색(현재 책·장 기준) DOM 검증 ----
+const submit=q=>{ids.query.value=q;ids.search.onsubmit({preventDefault(){}});};
+const pressed=()=>ids.verses.children.filter(x=>x.getAttribute('aria-pressed')==='true').map(x=>+x.dataset.verse);
+// 사용자 신고 재현: 창세기 5:3에서 "1"을 입력하면 130세 같은 본문이 아니라 1절이 선택된다
+submit('창세기 5:3');
+a.match(ids.title.textContent,/창세기 5장/); a.equal(ids.officialRef.textContent,'창세기 5:3');
+submit('1');
+a.equal(ids.officialRef.textContent,'창세기 5:1'); a.deepEqual(pressed(),[1]);
+a.equal(ids.results.hidden,true); a.ok(!ids.results.textContent.includes('130세'));
+modeBtn('compare').click();
+a.deepEqual(ids.englishCompareBody.children.map(c=>c.dataset.verse),['1']);
+submit('3');
+a.equal(ids.officialRef.textContent,'창세기 5:3'); a.deepEqual(pressed(),[3]);
+a.deepEqual(ids.englishCompareBody.children.map(c=>c.dataset.verse),['3']);
+a.equal(ids.results.hidden,true);
+// 책 이름 없이 장·절 형태(현재 책 기준)
+submit('시편 23:4');
+a.match(ids.title.textContent,/시편 23장/);
+submit('1');
+a.equal(ids.officialRef.textContent,'시편 23:1'); a.deepEqual(pressed(),[1]);
+a.deepEqual(ids.englishCompareBody.children.map(c=>c.dataset.verse),['1']);
+a.equal(ids.results.hidden,true); a.ok(!ids.results.textContent.includes('130세'));
+submit('119장');
+a.match(ids.title.textContent,/시편 119장/); a.equal(ids.officialRef.textContent,'시편 119:1'); a.deepEqual(pressed(),[1]);
+submit('3-10');
+a.equal(ids.officialRef.textContent,'시편 119:3–10');
+a.deepEqual(pressed(),[3,4,5,6,7,8,9,10]);
+a.deepEqual(ids.englishCompareBody.children.map(c=>+c.dataset.verse),[3,4,5,6,7,8,9,10]);
+a.equal(ids.results.hidden,true);
+submit('3절-10절');
+a.equal(ids.officialRef.textContent,'시편 119:3–10'); a.deepEqual(pressed(),[3,4,5,6,7,8,9,10]);
+submit('3~10');
+a.equal(ids.officialRef.textContent,'시편 119:3–10'); a.deepEqual(pressed(),[3,4,5,6,7,8,9,10]);
+submit('23:4'); // 시편 119장에 있는 현재 책 기준 장:절 → 23장 4절
+a.equal(ids.title.textContent,'시편 23장'); a.equal(ids.officialRef.textContent,'시편 23:4'); a.deepEqual(pressed(),[4]);
+// 공개 본문 · 주석 모드에서도 구간만 반영
+modeBtn('study').click();
+submit('23장 1-6절');
+a.equal(ids.ref.textContent,'시편 23:1–6'); a.deepEqual(pressed(),[1,2,3,4,5,6]);
+// 없는 절·구간·장은 본문 검색으로 빠지지 않고 안내
+submit('999');
+a.equal(ids.results.hidden,false); a.match(ids.results.textContent,/해당 구간을 찾지 못했습니다\. 장·절 번호를 확인해 주세요\./);
+a.ok(!ids.results.textContent.includes('검색 결과'));
+submit('3-10'); // 시편 23장은 6절까지만 존재
+a.equal(ids.results.hidden,false); a.match(ids.results.textContent,/해당 구간을 찾지 못했습니다/);
+a.ok(!ids.results.textContent.includes('검색 결과'));
+submit('999장');
+a.equal(ids.results.hidden,false); a.match(ids.results.textContent,/해당 구간을 찾지 못했습니다/);
+submit('23:999');
+a.equal(ids.results.hidden,false); a.match(ids.results.textContent,/해당 구간을 찾지 못했습니다/);
+a.equal(ids.ref.textContent,'시편 23:1–6');
+// 기존 본문 단어 검색 유지
+submit('목자');
+a.equal(ids.results.hidden,false); a.match(ids.results.textContent,/검색 결과/);
+a.ok(ids.results.children.some(x=>x.tagName==='BUTTON'&&/시편 23:1/.test(x.textContent)));
+submit('shepherd');
+a.equal(ids.results.hidden,false); a.match(ids.results.textContent,/검색 결과/);
+a.ok(ids.results.children.some(x=>x.tagName==='BUTTON'&&/shepherd/i.test(x.textContent)));
+submit('창세기 1:1');
+a.equal(ids.title.textContent,'창세기 1장'); a.equal(ids.ref.textContent,'창세기 1:1'); a.equal(ids.results.hidden,true);
+submit('시편 23:1-6');
+a.equal(ids.title.textContent,'시편 23장'); a.equal(ids.ref.textContent,'시편 23:1–6'); a.deepEqual(pressed(),[1,2,3,4,5,6]); a.equal(ids.results.hidden,true);
+console.log('PASS: numeric verse/range search resolves within current chapter, rejects out-of-range, keeps word and book+ref searches');

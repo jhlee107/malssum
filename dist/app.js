@@ -34,6 +34,17 @@ const matchRef=(query,books)=>{
  const c=+m[2],v=m[3]?+m[3]:null;
  return m[5]?[b[0],c,v,m[4]?+m[4]:c,+m[5]]:[b[0],c,v];
 };
+// 책 이름 없이 현재 책·장 기준으로 절 단독(1, 3절), 절 구간(3-10, 3절-10절), 장·절(23장, 23:4, 23:1-6, 23장 1-6절)을 해석
+const parseLocalRef=query=>{
+ const q=normalize(query);
+ let m=q.match(/^(\d+)절?(?:-(\d+)절?)?$/);
+ if(m)return {chapter:null,from:+m[1],to:m[2]?+m[2]:+m[1]};
+ m=q.match(/^(\d+):(\d+)절?(?:-(\d+)절?)?$/);
+ if(m)return {chapter:+m[1],from:+m[2],to:m[3]?+m[3]:+m[2]};
+ m=q.match(/^(\d+)장(?:(\d+)절?(?:-(\d+)절?)?)?$/);
+ if(m)return {chapter:+m[1],from:m[2]?+m[2]:null,to:m[3]?+m[3]:(m[2]?+m[2]:null)};
+ return null;
+};
 const key=(c,v)=>c*1000+v;
 const orderRange=(c,v,d,w)=>key(c,v)<=key(d,w)?[c,v,d,w]:[d,w,c,v];
 const overlap=(x,b,c,v,d,w)=>x[0]===b&&key(x[1],x[2])<=key(d,w)&&key(x[1],x[3])>=key(c,v);
@@ -687,7 +698,7 @@ function englishCompareRows(book,c,v,d,w,data,enCompare){
  }
  return rows;
 }
-if(typeof module!=="undefined")module.exports={meta,notes,commentary,sermons,matchRef,overlap,orderRange,rank,localizeReference,footTranslation,getKoreanVerse,officialLinks,koreanCommentaryLinks,commentaryLinks,sermonLinks,henryKo,englishEditionMeta,chapterVerseNumbers,englishCompareRows};
+if(typeof module!=="undefined")module.exports={meta,notes,commentary,sermons,matchRef,parseLocalRef,overlap,orderRange,rank,localizeReference,footTranslation,getKoreanVerse,officialLinks,koreanCommentaryLinks,commentaryLinks,sermonLinks,henryKo,englishEditionMeta,chapterVerseNumbers,englishCompareRows};
 if(typeof document!=="undefined")main();
 function main(){
 const data=JSON.parse($("bible-data").textContent);
@@ -976,6 +987,15 @@ $("search").onsubmit=e=>{
  e.preventDefault();const raw=$("query").value.trim();if(!raw)return;const target=matchRef(raw,ids), panel=$("results");panel.replaceChildren();panel.hidden=false;
  if(target){if(showTarget(target))panel.hidden=true;else panel.append(node("p","해당 구간을 찾지 못했습니다. 장·절 번호를 확인해 주세요."));return;}
  const chapterOnly=ids.find(x=>x.some(y=>normalize(y)===normalize(raw)));if(chapterOnly){panel.hidden=true;show(chapterOnly[0],+Object.keys(data[chapterOnly[0]])[0]);return;}
+ const missing=()=>panel.append(node("p","해당 구간을 찾지 못했습니다. 장·절 번호를 확인해 주세요."));
+ const local=parseLocalRef(raw);
+ if(local){
+  if(local.from===null){if(!data[book]?.[local.chapter])missing();else{panel.hidden=true;show(book,local.chapter);}return;}
+  const c=local.chapter===null?chapter:local.chapter;
+  if(showTarget([book,c,local.from,c,local.to])){panel.hidden=true;$("verses").querySelector('[data-verse="'+Math.min(local.from,local.to)+'"]')?.scrollIntoView({block:"nearest"});}
+  else missing();
+  return;
+ }
  if(mode!=="study")setMode("study");
  const q=raw.normalize("NFC").toLowerCase(),rows=[];for(const [b,c] of all){for(const [v,t] of Object.entries(data[b][c])){
   const k=getKoreanVerse(korean,b,c,v).text;
