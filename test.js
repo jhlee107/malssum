@@ -89,18 +89,20 @@ a.equal(getKoreanVerse(otb,'ROM',14,26).reference,'한글 로마서 16:27');
 a.match(getKoreanVerse(otb,'ROM',16,25).reference,/14:24–26/);
 a.equal(getKoreanVerse(otb,'3JN',1,14).text,otbBooks['3JN'][1][14]+'\n'+otbBooks['3JN'][1][15]);
 console.log('PASS: bilingual texts across 66 books, mapped Romans and 3 John verse numbering');
-const {officialLinks}=require('./dist/app.js');
-let compare=new URL(officialLinks('JHN',3,16,3,18,'compare').english);
-a.equal(compare.hostname,'www.biblegateway.com');
-a.equal(compare.searchParams.get('search'),'John 3:16-18');
-a.equal(compare.searchParams.get('version'),'NIV;NASB;MSG');
-let reading=officialLinks('JHN',3,16,3,18,'bilingual');
-a.equal(reading.korean[0].url,'https://bible.bskorea.or.kr/bible/NKRV/JHN.3.16');
-a.equal(new URL(reading.english).searchParams.get('version'),'NIV');
-a.equal(officialLinks('JHN',14,31,15,9,'compare').ref,'John 14:31-15:9');
-a.equal(officialLinks('ROM',14,24,14,26,'bilingual').ref,'Romans 16:25-27');
-a.equal(officialLinks('GEN',1,1,1,1,'other'),null);
-console.log('PASS: Korean publisher link and three-version Bible Gateway links');
+// ---- 첫 화면 개편: 링크 전용 개역개정·NIV UI 제거, 한영 본문 · 주석 기본 모드 ----
+const app=require('./dist/app.js'), appSource=fs.readFileSync('./dist/app.js','utf8');
+a.equal(app.officialLinks,undefined);
+for(const token of ['renderOfficial','officialVersions','officialLinks','studyOfficial','paintPick','bilingual'])a.ok(!appSource.includes(token),'removed UI code still present: '+token);
+const template=fs.readFileSync('./index.template.html','utf8');
+for(const html of [template,fs.readFileSync('./dist/index.html','utf8')]){
+ a.match(html,/<nav class="reading-modes" aria-label="성경 메뉴"><button type="button" data-mode="study" aria-pressed="true">한영 본문 · 주석<\/button><button type="button" data-mode="compare" aria-pressed="false">영문 성경 비교<\/button><\/nav>/);
+ a.equal((html.match(/data-mode="/g)||[]).length,2);
+ a.match(html,/<div class="layout" id="studyLayout">/);
+ a.match(html,/<input id="query" placeholder="시편 23:1–6, 3-10 또는 목자" type="search" required>/);
+ a.match(html,/<script src="app\.js\?v=12"><\/script>/);
+ for(const gone of ['id="official"','개역개정 · NIV','data-mode="bilingual"','id="studyOfficial"','id="versePick"','id="officialLinks"','renderOfficial'])a.ok(!html.includes(gone),'removed UI still in HTML: '+gone);
+}
+console.log('PASS: first screen drops link-only 개역개정·NIV UI and defaults to 한영 본문 · 주석 with app.js?v=12');
 const {koreanCommentaryLinks,henryKo}=require('./dist/app.js');
 const kh=koreanCommentaryLinks('JHN',14,15);
 a.deepEqual(kh.map(x=>x[0]),['요한복음 14장 한국어 주석','요한복음 15장 한국어 주석']);
@@ -229,49 +231,67 @@ const html=fs.readFileSync('./dist/index.html','utf8');const blob=html.split('id
 a.match(html,/id="englishCompare" class="english-compare"[^>]*hidden/);
 a.match(html,/id="compareChapter">이 장 전체 비교</);
 a.match(html,/<script src="english-compare\.js\?v=01"><\/script>/);
-a.match(html,/<script src="app\.js\?v=11"><\/script>/);
+a.match(html,/<script src="app\.js\?v=12"><\/script>/);
 const fakeDoc={_ids:{},_modes:[]};
 fakeDoc.createElement=tag=>new FakeEl(tag,fakeDoc);
 fakeDoc.getElementById=id=>fakeDoc._ids[id]??null;
 fakeDoc.querySelectorAll=sel=>sel==='[data-mode]'?fakeDoc._modes:[];
-for(const id of ['bible-data','book','chapter','edition','footTab','next','noteTab','official','officialGuide','officialLinks','officialRef','officialTitle','panel','prev','query','rangeButton','rangeHelp','rangeView','ref','results','search','sermonTab','study','studyLayout','studyOfficial','title','verseEnd','versePick','verseStart','verses','officialStatus','englishCompare','englishCompareTitle','englishCompareBody','compareChapter','englishCompareHelp'])fakeDoc._ids[id]=new FakeEl('div',fakeDoc);
+for(const id of ['bible-data','book','chapter','edition','footTab','next','noteTab','panel','prev','query','rangeButton','rangeHelp','rangeView','ref','results','search','sermonTab','study','studyLayout','title','verses','englishCompare','englishCompareTitle','englishCompareBody','compareChapter','englishCompareHelp'])fakeDoc._ids[id]=new FakeEl('div',fakeDoc);
 fakeDoc._ids['bible-data'].textContent=blob;
-fakeDoc._ids.results.hidden=true; fakeDoc._ids.studyLayout.hidden=true; fakeDoc._ids.englishCompare.hidden=true;
-for(const m of ['bilingual','compare','study']){const b=new FakeEl('button',fakeDoc);b.dataset.mode=m;b.setAttribute('data-mode',m);fakeDoc._modes.push(b);}
+fakeDoc._ids.results.hidden=true; fakeDoc._ids.englishCompare.hidden=true;
+for(const m of ['study','compare']){const b=new FakeEl('button',fakeDoc);b.dataset.mode=m;b.setAttribute('data-mode',m);fakeDoc._modes.push(b);}
 const fctx={console,URL,URLSearchParams,matchMedia:()=>({matches:false}),document:fakeDoc};fctx.window=fctx;
 require('node:vm').createContext(fctx);
 for(const f of ['./dist/study-data.js','./dist/footnotes-ko.js','./dist/korean-otb.js','./dist/english-compare.js','./dist/app.js'])require('node:vm').runInContext(fs.readFileSync(f,'utf8'),fctx,{filename:f});
 const ids=fakeDoc._ids, modeBtn=m=>fakeDoc._modes.find(x=>x.dataset.mode===m);
 const colText=card=>card.querySelectorAll('.en-compare-col').map(c=>c.children[1].textContent);
-// 초기(개역개정 · NIV): 영문 비교 본문 영역 숨김
-a.equal(ids.official.hidden,false); a.equal(ids.studyLayout.hidden,true); a.equal(ids.englishCompare.hidden,true);
-a.equal(ids.officialTitle.textContent,'개역개정 · NIV');
+const pressed=()=>ids.verses.children.filter(x=>x.getAttribute('aria-pressed')==='true').map(x=>+x.dataset.verse);
+// 초기(한영 본문 · 주석): 페이지를 열면 한글(OTB)+영어(WEB) 병렬 본문과 주석 패널이 바로 표시
+a.equal(fakeDoc._modes.length,2);
+a.equal(ids.studyLayout.hidden,false); a.equal(ids.study.hidden,false); a.equal(ids.englishCompare.hidden,true);
+a.equal(modeBtn('study').getAttribute('aria-pressed'),'true');
+a.equal(modeBtn('compare').getAttribute('aria-pressed'),'false');
+a.equal(ids.title.textContent,'시편 23장');
+a.equal(ids.edition.textContent,'한글 OTB · 영어 WEB');
+a.equal(ids.ref.textContent,'시편 23:4');
+a.equal(ids.query.placeholder,'시편 23:1–6, 3-10 또는 목자');
+a.equal(ids.verses.children.length,6);
+a.deepEqual(pressed(),[4]);
+let v4=ids.verses.querySelector('[data-verse="4"]');
+a.ok(v4.querySelectorAll('.parallel-ko').length===1);
+a.ok(v4.querySelectorAll('.parallel-en').length===1);
+a.match(v4.textContent,/주께서 나와 함께 하심이라/);
+a.match(v4.textContent,/you are with me/);
+// 절 클릭 → 선택 구간 갱신(첫 화면 주석 패널)
+ids.verses.querySelector('[data-verse="1"]').click();
+a.equal(ids.ref.textContent,'시편 23:1'); a.deepEqual(pressed(),[1]);
 // 영문 성경 비교 탭
 modeBtn('compare').click();
-a.equal(ids.official.hidden,false); a.equal(ids.studyLayout.hidden,false); a.equal(ids.study.hidden,true);
-a.equal(ids.englishCompare.hidden,false); a.ok(ids.studyLayout.classList.contains('compare-mode'));
-a.equal(ids.officialTitle.textContent,'영문 성경 비교');
-a.match(ids.officialGuide.textContent,/WEB · BSB · KJV를 구절 단위로 바로 비교/);
-a.match(ids.officialGuide.textContent,/NIV·NASB 2020·메시지/);
-a.ok(ids.officialLinks.children.some(x=>/biblegateway\.com/.test(x.href||'')&&/NIV · NASB · 메시지 \(Bible Gateway\)/.test(x.textContent)));
+a.equal(ids.studyLayout.hidden,false); a.equal(ids.study.hidden,true); a.equal(ids.englishCompare.hidden,false);
+a.ok(ids.studyLayout.classList.contains('compare-mode'));
+a.equal(modeBtn('study').getAttribute('aria-pressed'),'false');
+a.equal(modeBtn('compare').getAttribute('aria-pressed'),'true');
+a.equal(ids.englishCompareTitle.textContent,'구절별 영문 비교 · 시편 23:1');
 let body=ids.englishCompareBody;
-a.equal(body.children.length,1,'default selection Psalm 23:4 renders one verse card');
+a.equal(body.children.length,1,'selected Psalm 23:1 renders one verse card');
 let card=body.children[0];
-a.equal(card.dataset.verse,'4'); a.match(card.children[0].textContent,/시편 23:4/); a.match(card.children[0].textContent,/4절/);
+a.equal(card.dataset.verse,'1'); a.match(card.children[0].textContent,/시편 23:1/); a.match(card.children[0].textContent,/1절/);
 a.equal(card.querySelectorAll('.en-compare-col').length,3);
 a.deepEqual(card.querySelectorAll('.en-compare-col').map(c=>c.dataset.edition),['web','bsb','kjv']);
 a.deepEqual(card.querySelectorAll('.en-compare-version').map(x=>x.textContent),['WEB','BSB','KJV']);
 let text=colText(card);
-a.equal(text[0],d.PSA[23][4]); a.match(text[1],/You are with me/); a.match(text[2],/thou \[art\] with me/);
+a.equal(text[0],d.PSA[23][1]); a.match(text[1],/shepherd/); a.match(text[2],/shepherd/);
 // 절 클릭 → 선택 구간 갱신
-const v1=ids.verses.querySelector('[data-verse="1"]'); a.ok(v1); v1.click();
-a.equal(body.children.length,1); a.equal(body.children[0].dataset.verse,'1');
-a.match(colText(body.children[0])[1],/shepherd/); a.match(ids.officialRef.textContent,/시편 23:1/);
-// 시작/끝 절 선택(구간 선택과 연동) → 즉시 갱신
-ids.verseStart.value='2'; ids.verseStart.onchange();
-ids.verseEnd.value='5'; ids.verseEnd.onchange();
+v4=ids.verses.querySelector('[data-verse="4"]'); a.ok(v4); v4.click();
+a.equal(body.children.length,1); a.equal(body.children[0].dataset.verse,'4');
+text=colText(body.children[0]); a.equal(text[0],d.PSA[23][4]); a.match(text[1],/You are with me/); a.match(text[2],/thou \[art\] with me/);
+a.equal(ids.englishCompareTitle.textContent,'구절별 영문 비교 · 시편 23:4'); a.equal(ids.ref.textContent,'시편 23:4');
+// 구간 선택(시작 절 클릭 → 끝 절 클릭) → 즉시 갱신
+ids.rangeButton.onclick();
+ids.verses.querySelector('[data-verse="2"]').click();
+ids.verses.querySelector('[data-verse="5"]').click();
 a.deepEqual(body.children.map(c=>c.dataset.verse),['2','3','4','5']);
-a.match(ids.officialRef.textContent,/시편 23:2–5/);
+a.equal(ids.englishCompareTitle.textContent,'구절별 영문 비교 · 시편 23:2–5'); a.equal(ids.ref.textContent,'시편 23:2–5');
 // 이 장 전체 비교
 ids.compareChapter.onclick();
 a.deepEqual(body.children.map(c=>c.dataset.verse),['1','2','3','4','5','6']);
@@ -282,47 +302,47 @@ let cbsb=card.querySelectorAll('.en-compare-col')[1];
 a.equal(cbsb.dataset.edition,'bsb'); a.ok(cbsb.querySelector('.en-compare-missing'));
 a.match(cbsb.textContent,/이 역본에는 이 절의 본문이 없습니다/);
 let cols=colText(card); a.match(cols[0],/angel/); a.match(cols[2],/angel/);
-// 개역개정 · NIV 탭으로 돌아오면 영문 비교 본문 영역이 다시 숨겨짐
-modeBtn('bilingual').click();
-a.equal(ids.englishCompare.hidden,true); a.equal(ids.studyLayout.hidden,true); a.equal(ids.official.hidden,false);
-a.equal(ids.officialTitle.textContent,'개역개정 · NIV'); a.match(ids.officialGuide.textContent,/대한성서공회/);
+// 한영 본문 · 주석 탭으로 돌아오면 영문 비교 본문 영역이 다시 숨겨짐
+modeBtn('study').click();
+a.equal(ids.englishCompare.hidden,true); a.equal(ids.study.hidden,false); a.equal(ids.studyLayout.hidden,false);
 a.ok(!ids.studyLayout.classList.contains('compare-mode'));
-console.log('PASS: compare mode DOM renders per-verse WEB/BSB/KJV columns, updates on verse click/range pick/chapter button, and hides in bilingual mode');
+a.equal(modeBtn('study').getAttribute('aria-pressed'),'true'); a.equal(modeBtn('compare').getAttribute('aria-pressed'),'false');
+a.equal(ids.ref.textContent,'요한복음 5:4'); a.match(ids.title.textContent,/요한복음 5장/);
+console.log('PASS: initial study view shows OTB+WEB parallel text with notes panel; compare tab renders per-verse WEB/BSB/KJV columns, updates on verse click/range pick/chapter button, and hides in study mode');
 // ---- 숫자·절·구간 검색(현재 책·장 기준) DOM 검증 ----
 const submit=q=>{ids.query.value=q;ids.search.onsubmit({preventDefault(){}});};
-const pressed=()=>ids.verses.children.filter(x=>x.getAttribute('aria-pressed')==='true').map(x=>+x.dataset.verse);
 // 사용자 신고 재현: 창세기 5:3에서 "1"을 입력하면 130세 같은 본문이 아니라 1절이 선택된다
 submit('창세기 5:3');
-a.match(ids.title.textContent,/창세기 5장/); a.equal(ids.officialRef.textContent,'창세기 5:3');
+a.match(ids.title.textContent,/창세기 5장/); a.equal(ids.ref.textContent,'창세기 5:3');
 submit('1');
-a.equal(ids.officialRef.textContent,'창세기 5:1'); a.deepEqual(pressed(),[1]);
+a.equal(ids.ref.textContent,'창세기 5:1'); a.deepEqual(pressed(),[1]);
 a.equal(ids.results.hidden,true); a.ok(!ids.results.textContent.includes('130세'));
 modeBtn('compare').click();
 a.deepEqual(ids.englishCompareBody.children.map(c=>c.dataset.verse),['1']);
 submit('3');
-a.equal(ids.officialRef.textContent,'창세기 5:3'); a.deepEqual(pressed(),[3]);
+a.equal(ids.ref.textContent,'창세기 5:3'); a.deepEqual(pressed(),[3]);
 a.deepEqual(ids.englishCompareBody.children.map(c=>c.dataset.verse),['3']);
 a.equal(ids.results.hidden,true);
 // 책 이름 없이 장·절 형태(현재 책 기준)
 submit('시편 23:4');
 a.match(ids.title.textContent,/시편 23장/);
 submit('1');
-a.equal(ids.officialRef.textContent,'시편 23:1'); a.deepEqual(pressed(),[1]);
+a.equal(ids.ref.textContent,'시편 23:1'); a.deepEqual(pressed(),[1]);
 a.deepEqual(ids.englishCompareBody.children.map(c=>c.dataset.verse),['1']);
 a.equal(ids.results.hidden,true); a.ok(!ids.results.textContent.includes('130세'));
 submit('119장');
-a.match(ids.title.textContent,/시편 119장/); a.equal(ids.officialRef.textContent,'시편 119:1'); a.deepEqual(pressed(),[1]);
+a.match(ids.title.textContent,/시편 119장/); a.equal(ids.ref.textContent,'시편 119:1'); a.deepEqual(pressed(),[1]);
 submit('3-10');
-a.equal(ids.officialRef.textContent,'시편 119:3–10');
+a.equal(ids.ref.textContent,'시편 119:3–10');
 a.deepEqual(pressed(),[3,4,5,6,7,8,9,10]);
 a.deepEqual(ids.englishCompareBody.children.map(c=>+c.dataset.verse),[3,4,5,6,7,8,9,10]);
 a.equal(ids.results.hidden,true);
 submit('3절-10절');
-a.equal(ids.officialRef.textContent,'시편 119:3–10'); a.deepEqual(pressed(),[3,4,5,6,7,8,9,10]);
+a.equal(ids.ref.textContent,'시편 119:3–10'); a.deepEqual(pressed(),[3,4,5,6,7,8,9,10]);
 submit('3~10');
-a.equal(ids.officialRef.textContent,'시편 119:3–10'); a.deepEqual(pressed(),[3,4,5,6,7,8,9,10]);
+a.equal(ids.ref.textContent,'시편 119:3–10'); a.deepEqual(pressed(),[3,4,5,6,7,8,9,10]);
 submit('23:4'); // 시편 119장에 있는 현재 책 기준 장:절 → 23장 4절
-a.equal(ids.title.textContent,'시편 23장'); a.equal(ids.officialRef.textContent,'시편 23:4'); a.deepEqual(pressed(),[4]);
+a.equal(ids.title.textContent,'시편 23장'); a.equal(ids.ref.textContent,'시편 23:4'); a.deepEqual(pressed(),[4]);
 // 공개 본문 · 주석 모드에서도 구간만 반영
 modeBtn('study').click();
 submit('23장 1-6절');
