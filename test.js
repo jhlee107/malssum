@@ -67,42 +67,67 @@ a.match(ko[origin],/אֱלֹהִ֑ים.*엘로힘/);
 a.match(ko[native.find(x=>x[3].includes('ἄνωθεν'))[3]],/ἄνωθεν.*다시.*위로부터/);
 console.log('PASS: full native-footnote Korean coverage and unchanged cross-reference numbers');
 const {getKoreanVerse}=require('./dist/app.js');
-require('node:vm').runInNewContext(fs.readFileSync('./dist/korean-otb.js','utf8'),{window:w});
-const otb=w.MALSSUM_OTB_KO, otbBooks=otb.verses;
-a.equal(Object.keys(otbBooks).length,66);
-a.equal(Object.values(otbBooks).reduce((s,b)=>s+Object.keys(b).length,0),1189);
-a.equal(Object.values(otbBooks).flatMap(b=>Object.values(b)).reduce((s,ch)=>s+Object.keys(ch).length,0),31103);
+require('node:vm').runInNewContext(fs.readFileSync('./dist/korean-krv.js','utf8'),{window:w});
+const krv=w.MALSSUM_KRV_KO, krvBooks=krv.verses;
+a.equal(Object.keys(krvBooks).length,66);
+a.equal(Object.values(krvBooks).reduce((s,b)=>s+Object.keys(b).length,0),1189);
+a.equal(Object.values(krvBooks).flatMap(b=>Object.values(b)).reduce((s,ch)=>s+Object.keys(ch).length,0),31102);
+a.equal(krvBooks.GEN[1][1],'태초에 하나님이 천지를 창조하시니라');
+a.match(krvBooks.PSA[23][1],/여호와는 나의 목자시니 내가 부족함이 없으리로다/);
+a.match(krvBooks.JHN[3][16],/하나님이 세상을 이처럼 사랑하사 독생자를 주셨으니/);
+a.match(krvBooks.JHN[3][16],/멸망치 않고 영생을 얻게 하려 하심이니라/);
+const krvMissing=[];
 for(const [b,chs] of Object.entries(d)){
  for(const [c,vs] of Object.entries(chs)){
-  a.ok(otbBooks[b][c],b+' '+c);
+  a.ok(krvBooks[b][c],b+' '+c);
   for(const v of Object.keys(vs)){
-   if(b==='ROM'&&c==='16'&&v==='25')continue;
-   a.ok(getKoreanVerse(otb,b,c,v).text, b+' '+c+':'+v);
+   const got=getKoreanVerse(krv,b,c,v);
+   a.ok(got.text||got.reference,b+' '+c+':'+v+' has no Korean text or note');
+   if(!got.text)krvMissing.push(b+' '+c+':'+v);
   }
  }
 }
-a.match(getKoreanVerse(otb,'JHN',3,16).text,/하나님.*사랑/u);
-a.match(getKoreanVerse(otb,'HAG',2,1).text,/학개/u);
-a.match(otb.headings.PSA[23][1],/다윗/u);
-a.equal(getKoreanVerse(otb,'ROM',14,24).text,otbBooks.ROM[16][25]);
-a.equal(getKoreanVerse(otb,'ROM',14,26).reference,'한글 로마서 16:27');
-a.match(getKoreanVerse(otb,'ROM',16,25).reference,/14:24–26/);
-a.equal(getKoreanVerse(otb,'3JN',1,14).text,otbBooks['3JN'][1][14]+'\n'+otbBooks['3JN'][1][15]);
-console.log('PASS: bilingual texts across 66 books, mapped Romans and 3 John verse numbering');
-// ---- 첫 화면 개편: 링크 전용 개역개정·NIV UI 제거, 한영 본문 · 주석 기본 모드 ----
+a.equal(krvMissing.length,15,krvMissing.join(', '));
+for(const expected of ['MAT 17:21','MRK 9:44','LUK 17:36','ACT 8:37','ROM 16:24'])a.ok(krvMissing.includes(expected),expected+' marked missing in KRV');
+a.ok(!krvMissing.includes('3JN 1:14')&&!krvMissing.includes('SNG 6:13')&&!krvMissing.includes('2CO 13:14'));
+a.ok(krvMissing.includes('1SA 30:31')&&krvMissing.includes('ROM 16:25')&&krvMissing.includes('ACT 8:37')&&krvMissing.includes('MAT 17:21'));
+a.equal(getKoreanVerse(krv,'GEN',1,1).text,'태초에 하나님이 천지를 창조하시니라');
+a.match(getKoreanVerse(krv,'PSA',23,1).text,/여호와는 나의 목자시니 내가 부족함이 없으리로다/u);
+a.match(getKoreanVerse(krv,'JHN',3,16).text,/하나님이 세상을 이처럼 사랑하사 독생자를 주셨으니/u);
+a.equal(getKoreanVerse(krv,'ROM',14,24).text,krvBooks.ROM[16][25]);
+a.equal(getKoreanVerse(krv,'ROM',14,26).reference,'한글 개역한글판 로마서 16:27');
+a.match(getKoreanVerse(krv,'ROM',16,25).reference,/14:24–26/);
+a.equal(getKoreanVerse(krv,'3JN',1,14).text,krvBooks['3JN'][1][14]+'\n'+krvBooks['3JN'][1][15]);
+a.match(getKoreanVerse(krv,'3JN',1,14).reference,/요한삼서 1:14–15/);
+a.equal(getKoreanVerse(krv,'SNG',6,13).text,krvBooks.SNG[6][13]+'\n'+krvBooks.SNG[6][14]);
+a.match(getKoreanVerse(krv,'SNG',6,13).reference,/아가 6:13–14/);
+a.equal(getKoreanVerse(krv,'2CO',13,14).text,krvBooks['2CO'][13][13]);
+a.match(getKoreanVerse(krv,'2CO',13,14).reference,/고린도후서 13:13/);
+a.equal(getKoreanVerse(krv,'ACT',8,37).text,'');
+a.match(getKoreanVerse(krv,'ACT',8,37).reference,/없습니다/);
+a.match(getKoreanVerse(krv,'1SA',30,31).reference,/30:30/);
+console.log('PASS: 개역한글판 66 books / 1189 chapters / 31102 verses with key verses and verse-number mappings');
+// ---- 단일 통합 화면: 영문 성경 비교 탭 제거, 영어 역본 체크박스(WEB·BSB·KJV) ----
 const app=require('./dist/app.js'), appSource=fs.readFileSync('./dist/app.js','utf8');
 a.equal(app.officialLinks,undefined);
-for(const token of ['renderOfficial','officialVersions','officialLinks','studyOfficial','paintPick','bilingual'])a.ok(!appSource.includes(token),'removed UI code still present: '+token);
+for(const token of ['renderOfficial','officialVersions','officialLinks','studyOfficial','paintPick','bilingual','renderEnglishCompare','setMode','englishCompareBody','compareChapter'])a.ok(!appSource.includes(token),'removed UI code still present: '+token);
 const template=fs.readFileSync('./index.template.html','utf8');
 for(const html of [template,fs.readFileSync('./dist/index.html','utf8')]){
- a.match(html,/<nav class="reading-modes" aria-label="성경 메뉴"><button type="button" data-mode="study" aria-pressed="true">한영 본문 · 주석<\/button><button type="button" data-mode="compare" aria-pressed="false">영문 성경 비교<\/button><\/nav>/);
- a.equal((html.match(/data-mode="/g)||[]).length,2);
+ a.ok(!html.includes('reading-modes')&&!html.includes('data-mode='));
+ a.ok(!html.includes('영문 성경 비교')&&!html.includes('id="englishCompare"')&&!html.includes('id="compareChapter"'));
+ a.ok(!html.includes('korean-otb'));
  a.match(html,/<div class="layout" id="studyLayout">/);
  a.match(html,/<input id="query" placeholder="시편 23:1–6, 3-10 또는 목자" type="search" required>/);
- a.match(html,/<script src="app\.js\?v=12"><\/script>/);
+ a.match(html,/<fieldset class="en-picks" id="enPicks" aria-label="함께 볼 영어 성경">/);
+ a.match(html,/<input type="checkbox" id="enPickWeb" data-edition="web" checked>/);
+ a.match(html,/<input type="checkbox" id="enPickBsb" data-edition="bsb">/);
+ a.match(html,/<input type="checkbox" id="enPickKjv" data-edition="kjv">/);
+ a.match(html,/<script src="korean-krv\.js\?v=01"><\/script>/);
+ a.match(html,/<script src="app\.js\?v=13"><\/script>/);
+ a.match(html,/한글 본문: 성경전서 개역한글판 \(대한성서공회, 1961 · 저작재산권 만료/);
  for(const gone of ['id="official"','개역개정 · NIV','data-mode="bilingual"','id="studyOfficial"','id="versePick"','id="officialLinks"','renderOfficial'])a.ok(!html.includes(gone),'removed UI still in HTML: '+gone);
 }
-console.log('PASS: first screen drops link-only 개역개정·NIV UI and defaults to 한영 본문 · 주석 with app.js?v=12');
+console.log('PASS: single-screen UI drops the English compare tab and adds WEB/BSB/KJV checkboxes with app.js?v=13');
 const {koreanCommentaryLinks,henryKo}=require('./dist/app.js');
 const kh=koreanCommentaryLinks('JHN',14,15);
 a.deepEqual(kh.map(x=>x[0]),['요한복음 14장 한국어 주석','요한복음 15장 한국어 주석']);
@@ -192,7 +217,7 @@ a.ok(enRows.every(x=>x.web&&x.bsb&&x.kjv));
 enRows=englishCompareRows('JHN',5,4,5,4,d,en);
 a.equal(enRows[0].bsb,''); a.ok(enRows[0].web&&enRows[0].kjv);
 console.log('PASS: englishCompareRows covers verse ranges, cross-chapter ranges, and BSB omissions');
-// ---- 경량 DOM 하네스로 compare 모드 렌더링 검증 ----
+// ---- 경량 DOM 하네스로 통합 화면 렌더링 검증 ----
 class FakeClassList{
  constructor(el){this.el=el;}
  _set(){return new Set((this.el.className||'').split(/\s+/).filter(Boolean));}
@@ -210,8 +235,8 @@ const fakeMatches=(el,sel)=>{
  return el.tagName===sel.toUpperCase();
 };
 class FakeEl{
- constructor(tag,doc){this.tagName=String(tag).toUpperCase();this.doc=doc;this.children=[];this.parentNode=null;this.attrs={};this.dataset={};this.className='';this._text='';this.value='';this.hidden=false;this.disabled=false;this.ev={};this.classList=new FakeClassList(this);}
- get textContent(){return this.children.length?this.children.map(c=>c.textContent).join(''):this._text;}
+ constructor(tag,doc){this.tagName=String(tag).toUpperCase();this.doc=doc;this.children=[];this.parentNode=null;this.attrs={};this.dataset={};this.className='';this._text='';this.value='';this.hidden=false;this.disabled=false;this.checked=false;this.ev={};this.classList=new FakeClassList(this);}
+ get textContent(){return this._text+this.children.map(c=>c.textContent).join('');}
  set textContent(v){this._text=v==null?'':String(v);this.children=[];}
  append(...items){for(const it of items){if(it==null||it===false)continue;const n=typeof it==='string'?{textContent:it,children:[]}:it;n.parentNode=this;this.children.push(n);}}
  prepend(...items){const nodes=items.filter(x=>x!=null&&x!==false).map(it=>typeof it==='string'?{textContent:it,children:[]}:it);nodes.forEach(n=>n.parentNode=this);this.children.unshift(...nodes);}
@@ -228,87 +253,104 @@ class FakeEl{
  querySelector(sel){return this.querySelectorAll(sel)[0]??null;}
 }
 const html=fs.readFileSync('./dist/index.html','utf8');const blob=html.split('id="bible-data">')[1].split('</script>')[0];
-a.match(html,/id="englishCompare" class="english-compare"[^>]*hidden/);
-a.match(html,/id="compareChapter">이 장 전체 비교</);
+a.match(html,/<input type="checkbox" id="enPickWeb" data-edition="web" checked>/);
+a.match(html,/<input type="checkbox" id="enPickBsb" data-edition="bsb">/);
+a.match(html,/<input type="checkbox" id="enPickKjv" data-edition="kjv">/);
+a.match(html,/<script src="korean-krv\.js\?v=01"><\/script>/);
 a.match(html,/<script src="english-compare\.js\?v=01"><\/script>/);
-a.match(html,/<script src="app\.js\?v=12"><\/script>/);
-const fakeDoc={_ids:{},_modes:[]};
+a.match(html,/<script src="app\.js\?v=13"><\/script>/);
+const fakeDoc={_ids:{}};
 fakeDoc.createElement=tag=>new FakeEl(tag,fakeDoc);
 fakeDoc.getElementById=id=>fakeDoc._ids[id]??null;
-fakeDoc.querySelectorAll=sel=>sel==='[data-mode]'?fakeDoc._modes:[];
-for(const id of ['bible-data','book','chapter','edition','footTab','next','noteTab','panel','prev','query','rangeButton','rangeHelp','rangeView','ref','results','search','sermonTab','study','studyLayout','title','verses','englishCompare','englishCompareTitle','englishCompareBody','compareChapter','englishCompareHelp'])fakeDoc._ids[id]=new FakeEl('div',fakeDoc);
+fakeDoc.querySelectorAll=()=>[];
+for(const id of ['bible-data','book','chapter','edition','enPickWeb','enPickBsb','enPickKjv','footTab','next','noteTab','panel','prev','query','rangeButton','rangeHelp','rangeView','ref','results','search','sermonTab','study','studyLayout','title','verses'])fakeDoc._ids[id]=new FakeEl('input',fakeDoc);
 fakeDoc._ids['bible-data'].textContent=blob;
-fakeDoc._ids.results.hidden=true; fakeDoc._ids.englishCompare.hidden=true;
-for(const m of ['study','compare']){const b=new FakeEl('button',fakeDoc);b.dataset.mode=m;b.setAttribute('data-mode',m);fakeDoc._modes.push(b);}
+fakeDoc._ids.results.hidden=true;
 const fctx={console,URL,URLSearchParams,matchMedia:()=>({matches:false}),document:fakeDoc};fctx.window=fctx;
 require('node:vm').createContext(fctx);
-for(const f of ['./dist/study-data.js','./dist/footnotes-ko.js','./dist/korean-otb.js','./dist/english-compare.js','./dist/app.js'])require('node:vm').runInContext(fs.readFileSync(f,'utf8'),fctx,{filename:f});
-const ids=fakeDoc._ids, modeBtn=m=>fakeDoc._modes.find(x=>x.dataset.mode===m);
-const colText=card=>card.querySelectorAll('.en-compare-col').map(c=>c.children[1].textContent);
+for(const f of ['./dist/study-data.js','./dist/footnotes-ko.js','./dist/korean-krv.js','./dist/english-compare.js','./dist/app.js'])require('node:vm').runInContext(fs.readFileSync(f,'utf8'),fctx,{filename:f});
+const ids=fakeDoc._ids;
 const pressed=()=>ids.verses.children.filter(x=>x.getAttribute('aria-pressed')==='true').map(x=>+x.dataset.verse);
-// 초기(한영 본문 · 주석): 페이지를 열면 한글(OTB)+영어(WEB) 병렬 본문과 주석 패널이 바로 표시
-a.equal(fakeDoc._modes.length,2);
-a.equal(ids.studyLayout.hidden,false); a.equal(ids.study.hidden,false); a.equal(ids.englishCompare.hidden,true);
-a.equal(modeBtn('study').getAttribute('aria-pressed'),'true');
-a.equal(modeBtn('compare').getAttribute('aria-pressed'),'false');
+const toggle=(id,on)=>{ids[id].checked=on;ids[id].dispatch('change');};
+const editionsOf=verse=>verse.querySelectorAll('.en-version').map(x=>x.dataset.edition);
+const tagsOf=verse=>verse.querySelectorAll('.en-version-tag').map(x=>x.textContent);
+const versionText=(verse,key)=>{const v=verse.querySelectorAll('.en-version').find(x=>x.dataset.edition===key);return v&&v.querySelectorAll('.en-version-text')[0].textContent;};
+// 초기: 개역한글판 + WEB(기본 체크)만 표시, 나머지 영어 역본 체크박스는 해제 상태
 a.equal(ids.title.textContent,'시편 23장');
-a.equal(ids.edition.textContent,'한글 OTB · 영어 WEB');
+a.equal(ids.edition.textContent,'개역한글판 · WEB');
 a.equal(ids.ref.textContent,'시편 23:4');
-a.equal(ids.query.placeholder,'시편 23:1–6, 3-10 또는 목자');
 a.equal(ids.verses.children.length,6);
 a.deepEqual(pressed(),[4]);
+a.equal(ids.enPickWeb.checked,true); a.equal(ids.enPickBsb.checked,false); a.equal(ids.enPickKjv.checked,false);
 let v4=ids.verses.querySelector('[data-verse="4"]');
-a.ok(v4.querySelectorAll('.parallel-ko').length===1);
-a.ok(v4.querySelectorAll('.parallel-en').length===1);
-a.match(v4.textContent,/주께서 나와 함께 하심이라/);
-a.match(v4.textContent,/you are with me/);
-// 절 클릭 → 선택 구간 갱신(첫 화면 주석 패널)
+a.equal(v4.querySelectorAll('.parallel-ko').length,1);
+a.ok(v4.querySelectorAll('.parallel-ko')[0].classList.contains('parallel-ko'));
+a.match(v4.querySelectorAll('.parallel-ko')[0].textContent,/내가 사망의 음침한 골짜기로 다닐지라도/);
+a.match(v4.querySelectorAll('.parallel-ko')[0].textContent,/주께서 나와 함께 하심이라/);
+a.deepEqual(editionsOf(v4),['web']); a.deepEqual(tagsOf(v4),['WEB']);
+a.equal(versionText(v4,'web'),d.PSA[23][4]);
+a.match(versionText(v4,'web'),/you are with me/);
+// BSB 체크 → 개역한글판 + WEB + BSB, 선택 구간 유지
+toggle('enPickBsb',true);
+a.equal(ids.edition.textContent,'개역한글판 · WEB · BSB');
+v4=ids.verses.querySelector('[data-verse="4"]');
+a.deepEqual(editionsOf(v4),['web','bsb']); a.deepEqual(tagsOf(v4),['WEB','BSB']);
+a.match(versionText(v4,'bsb'),/You are with me/);
+a.deepEqual(pressed(),[4]);
+// KJV 체크 → 3개 역본 표시
+toggle('enPickKjv',true);
+a.equal(ids.edition.textContent,'개역한글판 · WEB · BSB · KJV');
+v4=ids.verses.querySelector('[data-verse="4"]');
+a.deepEqual(editionsOf(v4),['web','bsb','kjv']); a.deepEqual(tagsOf(v4),['WEB','BSB','KJV']);
+a.match(versionText(v4,'kjv'),/thou \[art\] with me/);
+a.equal(v4.querySelectorAll('.parallel-ko').length,1);
+// 모두 해제 → 개역한글판만 표시
+toggle('enPickWeb',false); toggle('enPickBsb',false); toggle('enPickKjv',false);
+a.equal(ids.edition.textContent,'개역한글판');
+v4=ids.verses.querySelector('[data-verse="4"]');
+a.equal(v4.querySelectorAll('.en-versions').length,0);
+a.deepEqual(editionsOf(v4),[]); a.equal(tagsOf(v4).length,0);
+a.ok(v4.querySelectorAll('.verse-pair')[0].classList.contains('ko-only'));
+a.match(v4.textContent,/주께서 나와 함께 하심이라/); a.ok(!/you are with me/i.test(v4.textContent));
+// WEB 없이 BSB·KJV만 체크
+toggle('enPickBsb',true); toggle('enPickKjv',true);
+a.equal(ids.edition.textContent,'개역한글판 · BSB · KJV');
+v4=ids.verses.querySelector('[data-verse="4"]');
+a.deepEqual(editionsOf(v4),['bsb','kjv']); a.deepEqual(tagsOf(v4),['BSB','KJV']);
+// 기본 상태(WEB만)로 복귀
+toggle('enPickBsb',false); toggle('enPickKjv',false); toggle('enPickWeb',true);
+a.equal(ids.edition.textContent,'개역한글판 · WEB');
+// 절 클릭 → 선택 구간 갱신
 ids.verses.querySelector('[data-verse="1"]').click();
 a.equal(ids.ref.textContent,'시편 23:1'); a.deepEqual(pressed(),[1]);
-// 영문 성경 비교 탭
-modeBtn('compare').click();
-a.equal(ids.studyLayout.hidden,false); a.equal(ids.study.hidden,true); a.equal(ids.englishCompare.hidden,false);
-a.ok(ids.studyLayout.classList.contains('compare-mode'));
-a.equal(modeBtn('study').getAttribute('aria-pressed'),'false');
-a.equal(modeBtn('compare').getAttribute('aria-pressed'),'true');
-a.equal(ids.englishCompareTitle.textContent,'구절별 영문 비교 · 시편 23:1');
-let body=ids.englishCompareBody;
-a.equal(body.children.length,1,'selected Psalm 23:1 renders one verse card');
-let card=body.children[0];
-a.equal(card.dataset.verse,'1'); a.match(card.children[0].textContent,/시편 23:1/); a.match(card.children[0].textContent,/1절/);
-a.equal(card.querySelectorAll('.en-compare-col').length,3);
-a.deepEqual(card.querySelectorAll('.en-compare-col').map(c=>c.dataset.edition),['web','bsb','kjv']);
-a.deepEqual(card.querySelectorAll('.en-compare-version').map(x=>x.textContent),['WEB','BSB','KJV']);
-let text=colText(card);
-a.equal(text[0],d.PSA[23][1]); a.match(text[1],/shepherd/); a.match(text[2],/shepherd/);
-// 절 클릭 → 선택 구간 갱신
-v4=ids.verses.querySelector('[data-verse="4"]'); a.ok(v4); v4.click();
-a.equal(body.children.length,1); a.equal(body.children[0].dataset.verse,'4');
-text=colText(body.children[0]); a.equal(text[0],d.PSA[23][4]); a.match(text[1],/You are with me/); a.match(text[2],/thou \[art\] with me/);
-a.equal(ids.englishCompareTitle.textContent,'구절별 영문 비교 · 시편 23:4'); a.equal(ids.ref.textContent,'시편 23:4');
-// 구간 선택(시작 절 클릭 → 끝 절 클릭) → 즉시 갱신
+v4=ids.verses.querySelector('[data-verse="1"]');
+a.match(v4.querySelectorAll('.parallel-ko')[0].textContent,/여호와는 나의 목자시니/);
+a.match(versionText(v4,'web'),/shepherd/);
+// 구간 선택(시작 절 클릭 → 끝 절 클릭)
 ids.rangeButton.onclick();
 ids.verses.querySelector('[data-verse="2"]').click();
 ids.verses.querySelector('[data-verse="5"]').click();
-a.deepEqual(body.children.map(c=>c.dataset.verse),['2','3','4','5']);
-a.equal(ids.englishCompareTitle.textContent,'구절별 영문 비교 · 시편 23:2–5'); a.equal(ids.ref.textContent,'시편 23:2–5');
-// 이 장 전체 비교
-ids.compareChapter.onclick();
-a.deepEqual(body.children.map(c=>c.dataset.verse),['1','2','3','4','5','6']);
-// 절이 없는 역본은 자리 표시
+a.equal(ids.ref.textContent,'시편 23:2–5'); a.deepEqual(pressed(),[2,3,4,5]);
+a.equal(ids.rangeButton.getAttribute('aria-pressed'),'false');
+// 절이 없는 역본은 자리 표시 + 개역한글판 미수록 절 안내
+toggle('enPickBsb',true); toggle('enPickKjv',true);
 ids.query.value='요한복음 5:4'; ids.search.onsubmit({preventDefault(){}});
-card=body.children[0]; a.equal(card.dataset.verse,'4');
-let cbsb=card.querySelectorAll('.en-compare-col')[1];
-a.equal(cbsb.dataset.edition,'bsb'); a.ok(cbsb.querySelector('.en-compare-missing'));
-a.match(cbsb.textContent,/이 역본에는 이 절의 본문이 없습니다/);
-let cols=colText(card); a.match(cols[0],/angel/); a.match(cols[2],/angel/);
-// 한영 본문 · 주석 탭으로 돌아오면 영문 비교 본문 영역이 다시 숨겨짐
-modeBtn('study').click();
-a.equal(ids.englishCompare.hidden,true); a.equal(ids.study.hidden,false); a.equal(ids.studyLayout.hidden,false);
-a.ok(!ids.studyLayout.classList.contains('compare-mode'));
-a.equal(modeBtn('study').getAttribute('aria-pressed'),'true'); a.equal(modeBtn('compare').getAttribute('aria-pressed'),'false');
-a.equal(ids.ref.textContent,'요한복음 5:4'); a.match(ids.title.textContent,/요한복음 5장/);
-console.log('PASS: initial study view shows OTB+WEB parallel text with notes panel; compare tab renders per-verse WEB/BSB/KJV columns, updates on verse click/range pick/chapter button, and hides in study mode');
+a.match(ids.title.textContent,/요한복음 5장/); a.equal(ids.ref.textContent,'요한복음 5:4');
+let c5=ids.verses.querySelector('[data-verse="4"]'); a.ok(c5);
+a.deepEqual(editionsOf(c5),['web','bsb','kjv']);
+a.ok(c5.querySelectorAll('.en-version').find(x=>x.dataset.edition==='bsb').querySelectorAll('.en-version-text')[0].classList.contains('missing-verse'));
+a.match(versionText(c5,'bsb'),/이 역본에는 이 절의 본문이 없습니다/);
+a.match(versionText(c5,'web'),/angel/); a.match(versionText(c5,'kjv'),/angel/);
+a.match(c5.querySelectorAll('.parallel-ko')[0].textContent,/천사가 가끔 못에 내려와/);
+ids.query.value='사도행전 8:37'; ids.search.onsubmit({preventDefault(){}});
+let c37=ids.verses.querySelector('[data-verse="37"]'); a.ok(c37);
+a.ok(c37.querySelectorAll('.parallel-ko')[0].classList.contains('missing-verse'));
+a.match(c37.querySelectorAll('.parallel-ko')[0].textContent,/개역한글판에는 이 절이 없습니다/);
+ids.query.value='로마서 14:24'; ids.search.onsubmit({preventDefault(){}});
+let c1424=ids.verses.querySelector('[data-verse="24"]'); a.ok(c1424);
+a.match(c1424.querySelectorAll('.parallel-ko')[0].textContent,/영세 전부터 감취었다가/);
+a.match(c1424.querySelectorAll('.parallel-ko')[0].textContent,/한글 개역한글판 로마서 16:25/);
+console.log('PASS: first screen shows 개역한글판 + checked English editions (WEB default; BSB/KJV toggle), keeps selection, range pick, and missing-verse notes');
 // ---- 숫자·절·구간 검색(현재 책·장 기준) DOM 검증 ----
 const submit=q=>{ids.query.value=q;ids.search.onsubmit({preventDefault(){}});};
 // 사용자 신고 재현: 창세기 5:3에서 "1"을 입력하면 130세 같은 본문이 아니라 1절이 선택된다
@@ -317,25 +359,23 @@ a.match(ids.title.textContent,/창세기 5장/); a.equal(ids.ref.textContent,'�
 submit('1');
 a.equal(ids.ref.textContent,'창세기 5:1'); a.deepEqual(pressed(),[1]);
 a.equal(ids.results.hidden,true); a.ok(!ids.results.textContent.includes('130세'));
-modeBtn('compare').click();
-a.deepEqual(ids.englishCompareBody.children.map(c=>c.dataset.verse),['1']);
+let g1=ids.verses.querySelector('[data-verse="1"]');
+a.match(g1.querySelectorAll('.parallel-ko')[0].textContent,/아담 자손의 계보가 이러하니라/);
+a.match(versionText(g1,'web'),/Adam/);
 submit('3');
 a.equal(ids.ref.textContent,'창세기 5:3'); a.deepEqual(pressed(),[3]);
-a.deepEqual(ids.englishCompareBody.children.map(c=>c.dataset.verse),['3']);
 a.equal(ids.results.hidden,true);
 // 책 이름 없이 장·절 형태(현재 책 기준)
 submit('시편 23:4');
 a.match(ids.title.textContent,/시편 23장/);
 submit('1');
 a.equal(ids.ref.textContent,'시편 23:1'); a.deepEqual(pressed(),[1]);
-a.deepEqual(ids.englishCompareBody.children.map(c=>c.dataset.verse),['1']);
 a.equal(ids.results.hidden,true); a.ok(!ids.results.textContent.includes('130세'));
 submit('119장');
 a.match(ids.title.textContent,/시편 119장/); a.equal(ids.ref.textContent,'시편 119:1'); a.deepEqual(pressed(),[1]);
 submit('3-10');
 a.equal(ids.ref.textContent,'시편 119:3–10');
 a.deepEqual(pressed(),[3,4,5,6,7,8,9,10]);
-a.deepEqual(ids.englishCompareBody.children.map(c=>+c.dataset.verse),[3,4,5,6,7,8,9,10]);
 a.equal(ids.results.hidden,true);
 submit('3절-10절');
 a.equal(ids.ref.textContent,'시편 119:3–10'); a.deepEqual(pressed(),[3,4,5,6,7,8,9,10]);
@@ -343,8 +383,6 @@ submit('3~10');
 a.equal(ids.ref.textContent,'시편 119:3–10'); a.deepEqual(pressed(),[3,4,5,6,7,8,9,10]);
 submit('23:4'); // 시편 119장에 있는 현재 책 기준 장:절 → 23장 4절
 a.equal(ids.title.textContent,'시편 23장'); a.equal(ids.ref.textContent,'시편 23:4'); a.deepEqual(pressed(),[4]);
-// 공개 본문 · 주석 모드에서도 구간만 반영
-modeBtn('study').click();
 submit('23장 1-6절');
 a.equal(ids.ref.textContent,'시편 23:1–6'); a.deepEqual(pressed(),[1,2,3,4,5,6]);
 // 없는 절·구간·장은 본문 검색으로 빠지지 않고 안내
@@ -359,15 +397,21 @@ a.equal(ids.results.hidden,false); a.match(ids.results.textContent,/해당 구�
 submit('23:999');
 a.equal(ids.results.hidden,false); a.match(ids.results.textContent,/해당 구간을 찾지 못했습니다/);
 a.equal(ids.ref.textContent,'시편 23:1–6');
-// 기존 본문 단어 검색 유지
+// 개역한글판 본문 단어 검색
 submit('목자');
 a.equal(ids.results.hidden,false); a.match(ids.results.textContent,/검색 결과/);
 a.ok(ids.results.children.some(x=>x.tagName==='BUTTON'&&/시편 23:1/.test(x.textContent)));
+submit('가라사대');
+a.equal(ids.results.hidden,false); a.match(ids.results.textContent,/검색 결과/);
+a.ok(ids.results.children.some(x=>x.tagName==='BUTTON'&&/창세기 1:3/.test(x.textContent)&&/가라사대/.test(x.textContent)));
 submit('shepherd');
 a.equal(ids.results.hidden,false); a.match(ids.results.textContent,/검색 결과/);
 a.ok(ids.results.children.some(x=>x.tagName==='BUTTON'&&/shepherd/i.test(x.textContent)));
 submit('창세기 1:1');
 a.equal(ids.title.textContent,'창세기 1장'); a.equal(ids.ref.textContent,'창세기 1:1'); a.equal(ids.results.hidden,true);
+a.equal(ids.verses.querySelector('[data-verse="1"]').querySelectorAll('.parallel-ko')[0].textContent,'태초에 하나님이 천지를 창조하시니라');
 submit('시편 23:1-6');
 a.equal(ids.title.textContent,'시편 23장'); a.equal(ids.ref.textContent,'시편 23:1–6'); a.deepEqual(pressed(),[1,2,3,4,5,6]); a.equal(ids.results.hidden,true);
-console.log('PASS: numeric verse/range search resolves within current chapter, rejects out-of-range, keeps word and book+ref searches');
+// 검색 후에도 체크박스로 고른 영어 역본 상태 유지
+a.equal(ids.edition.textContent,'개역한글판 · WEB · BSB · KJV');
+console.log('PASS: numeric verse/range search resolves within current chapter, rejects out-of-range, keeps word and book+ref searches on 개역한글판');
