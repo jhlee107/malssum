@@ -665,11 +665,34 @@ function officialLinks(book,c,v,d,w,mode,books=meta){
  }));
  return {english:english.href,korean,ref};
 }
-if(typeof module!=="undefined")module.exports={meta,notes,commentary,sermons,matchRef,overlap,orderRange,rank,localizeReference,footTranslation,getKoreanVerse,officialLinks,koreanCommentaryLinks,commentaryLinks,sermonLinks,henryKo};
+// 구절 단위 영문 비교: WEB(bible-data) + BSB/KJV(english-compare.js, 퍼블릭 도메인)
+const englishEditionMeta=[["web","WEB","World English Bible"],["bsb","BSB","Berean Standard Bible"],["kjv","KJV","King James Version"]];
+function chapterVerseNumbers(book,c,data,enCompare){
+ const keys=new Set();
+ const add=o=>{if(o)for(const k of Object.keys(o))if(/^\d+$/.test(k))keys.add(+k);};
+ add(data?.[book]?.[c]);add(enCompare?.bsb?.[book]?.[c]);add(enCompare?.kjv?.[book]?.[c]);
+ return [...keys].sort((x,y)=>x-y);
+}
+function englishCompareRows(book,c,v,d,w,data,enCompare){
+ [c,v,d,w]=orderRange(+c,+v,+d,+w);
+ const rows=[];
+ for(let ch=c;ch<=d;ch++){
+  const nums=chapterVerseNumbers(book,ch,data,enCompare);
+  if(!nums.length)continue;
+  const from=ch===c?v:nums[0],to=ch===d?w:nums[nums.length-1];
+  for(const n of nums){
+   if(n<from||n>to)continue;
+   rows.push({book,chapter:ch,verse:n,web:data?.[book]?.[ch]?.[n]??"",bsb:enCompare?.bsb?.[book]?.[ch]?.[n]??"",kjv:enCompare?.kjv?.[book]?.[ch]?.[n]??""});
+  }
+ }
+ return rows;
+}
+if(typeof module!=="undefined")module.exports={meta,notes,commentary,sermons,matchRef,overlap,orderRange,rank,localizeReference,footTranslation,getKoreanVerse,officialLinks,koreanCommentaryLinks,commentaryLinks,sermonLinks,henryKo,englishEditionMeta,chapterVerseNumbers,englishCompareRows};
 if(typeof document!=="undefined")main();
 function main(){
 const data=JSON.parse($("bible-data").textContent);
 const korean=window.MALSSUM_OTB_KO;
+const enCompare=window.MALSSUM_EN_COMPARE??{};
 const ids=meta.filter(x=>data[x[0]]);
 const indexes=Object.fromEntries(ids.map(x=>[x[0],x]));
 const all=ids.flatMap(([b])=>Object.keys(data[b]).map(c=>[b,+c]));
@@ -817,8 +840,12 @@ function renderOfficial(){
  const name=mode==="compare"?"영문 성경 비교":"개역개정 · NIV";
  $("officialTitle").textContent=name;
  $("officialGuide").textContent=mode==="compare"
-  ?"선택한 구절의 NIV·NASB 2020·메시지성경(The Message)을 Bible Gateway의 한 페이지에서 비교할 수 있습니다."
+  ?"WEB · BSB · KJV를 구절 단위로 바로 비교하고, 저작권 역본(NIV·NASB 2020·메시지)은 아래 링크로 열 수 있습니다."
   :"대한성서공회에서 개역개정의 시작 절을, Bible Gateway에서 NIV의 선택 구간을 각각 엽니다.";
+ const status=$("officialStatus");
+ if(status)status.textContent=mode==="compare"
+  ?"WEB · BSB · KJV는 퍼블릭 도메인으로 앱 안에서 바로 읽습니다. NIV · NASB 2020 · 메시지는 Bible Gateway에서 열립니다."
+  :"정식 번역은 출처 웹사이트에서 열립니다. 앱 안에서 바로 읽을 수 있는 OTB·WEB 본문과 각주는 ‘공개 본문 · 주석’에 있습니다.";
  const calls=$("officialLinks");
  calls.replaceChildren();
  const dest=officialLinks(book,c,v,d,w,mode,ids);if(!dest)return;
@@ -827,18 +854,49 @@ function renderOfficial(){
    const a=link("개역개정 · "+label,url);a.className="official-button";calls.append(a);
   });
  }
- const a=link(mode==="compare"?"NIV · NASB · 메시지 함께 열기":"NIV 본문 열기",dest.english);
+ const a=link(mode==="compare"?"NIV · NASB · 메시지 (Bible Gateway)":"NIV 본문 열기",dest.english);
  a.className="official-button primary";calls.append(a);
+}
+function renderEnglishCompare(){
+ const host=$("englishCompareBody");if(!host)return;
+ const [c,v,d,w]=selection;
+ $("englishCompareTitle").textContent="구절별 영문 비교 · "+rangeLabel(book,c,v,d,w);
+ host.replaceChildren();
+ const rows=englishCompareRows(book,c,v,d,w,data,enCompare);
+ if(!rows.length){host.append(node("p","선택한 구간에 비교할 영문 본문이 없습니다.","muted"));return;}
+ for(const row of rows){
+  const card=node("article",null,"en-compare-verse");
+  card.dataset.verse=String(row.verse);card.dataset.chapter=String(row.chapter);
+  const ref=node("div",null,"en-compare-ref");
+  ref.append(node("strong",label(book,row.chapter,row.verse)),node("span",row.verse+"절","badge"));
+  card.append(ref);
+  const cols=node("div",null,"en-compare-cols");
+  for(const [key,tag,editionName] of englishEditionMeta){
+   const col=node("div",null,"en-compare-col en-compare-"+key);
+   col.dataset.edition=key;
+   const head=node("div");
+   head.append(node("span",tag,"en-compare-version"),node("span",editionName,"en-compare-name"));
+   const text=row[key];
+   const para=node("p",text||"이 역본에는 이 절의 본문이 없습니다.",text?"":"en-compare-missing");
+   if(text)para.lang="en";
+   col.append(head,para);cols.append(col);
+  }
+  card.append(cols);host.append(card);
+ }
 }
 function setMode(next){
  if(!["bilingual","compare","study"].includes(next))return;
  mode=next;
  for(const b of document.querySelectorAll("[data-mode]"))b.setAttribute("aria-pressed",b.dataset.mode===mode);
  $("official").hidden=mode==="study";
- $("studyLayout").hidden=mode!=="study";
+ $("studyLayout").hidden=mode==="bilingual";
  $("versePick").hidden=mode==="study";
+ $("studyLayout").classList.toggle("compare-mode",mode==="compare");
+ $("study").hidden=mode==="compare";
+ $("englishCompare").hidden=mode!=="compare";
  $("query").placeholder=mode==="study"?"시편 23:1–6 또는 목자":"예: 요한복음 3:16–18";
- if(mode!=="study")renderOfficial();
+ if(mode==="compare")paint();
+ else if(mode!=="study")renderOfficial();
 }
 function paintPick(){
  const [c,v,d,w]=selection;
@@ -862,12 +920,13 @@ function paint(){
  renderStudy();
  paintPick();
  if(mode!=="study")renderOfficial();
+ if(mode==="compare")renderEnglishCompare();
 }
 function select(v){
  if(picking&&!anchor){anchor=[chapter,v];selection=[chapter,v,chapter,v];paint();return;}
  if(picking&&anchor){selection=orderRange(...anchor,chapter,v);picking=false;anchor=null;}
  else selection=[chapter,v,chapter,v];
- paint();if(isMobile())goStudy();
+ paint();if(isMobile()){if(mode==="compare"){const ec=$("englishCompare");if(ec&&!ec.hidden)ec.scrollIntoView({block:"start"});}else goStudy();}
 }
 function show(b,c,v=null,endC=null,endV=null,stay=false){
  if(b!==book){picking=false;anchor=null;selection=null;}
@@ -932,4 +991,11 @@ show(book,chapter,4);
 for(const b of document.querySelectorAll("[data-mode]"))b.onclick=()=>setMode(b.dataset.mode);
 $("studyOfficial").onclick=()=>{tab="note";setMode("study");renderStudy();goStudy();};
 setMode("bilingual");
+$("compareChapter").onclick=()=>{
+ const nums=chapterVerseNumbers(book,chapter,data,enCompare);
+ if(!nums.length)return;
+ picking=false;anchor=null;
+ selection=[chapter,nums[0],chapter,nums[nums.length-1]];
+ paint();
+};
 }
