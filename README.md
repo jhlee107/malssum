@@ -29,8 +29,10 @@
 - 두 판본 모두 66권·1,189장입니다. 화면 기준은 기존 WEB의 장절입니다. WEB 로마서 14:24–26의 한글 대응은 OTB 로마서 16:25–27이며, WEB 요한삼서 1:14에는 OTB의 1:14–15가 대응합니다. 한글판의 절 번호가 다른 경우 별도로 표기합니다. 각주·주석·설교 연결 기준은 기존 WEB 체계를 유지합니다.
 
 ## 개역개정·NIV와 영문판 비교
-- 첫 메뉴는 대한성서공회의 개역개정(선택 구간의 첫 절)과 Bible Gateway의 NIV(선택 구간)로 연결합니다.
-- ‘영문 성경 비교’는 Bible Gateway에서 NIV, NASB 2020, The Message를 한 페이지에 함께 엽니다. 이 네 번역의 본문은 앱이 저장하거나 직접 표시하지 않습니다. 앱 안의 동시 표시는 역본별 이용 허가 또는 허가된 공식 API 통합이 선행되어야 합니다.
+- 첫 메뉴(‘개역개정 · NIV’)는 대한성서공회의 개역개정(선택 구간의 첫 절)과 Bible Gateway의 NIV(선택 구간)로 연결합니다.
+- ‘영문 성경 비교’ 탭은 선택한 구간의 각 절을 앱 안에서 **WEB**(World English Bible) · **BSB**(Berean Standard Bible) · **KJV**(King James Version 1769) 세 역본으로 나란히 표시합니다. 데스크톱은 절마다 WEB·BSB·KJV 3열, 모바일은 세로 스택으로 보여 줍니다. 절을 클릭하거나 구간 선택·시작/끝 절 선택으로 범위를 바꾸면 비교 구간이 즉시 갱신되며, ‘이 장 전체 비교’ 버튼으로 해당 장 전체를 비교할 수 있습니다.
+- 출처·라이선스: WEB은 eBible.org engwebp_vpl.zip(퍼블릭 도메인, `bible-data`에 내장), BSB는 eBible.org engbsb_vpl.zip(BSB Publishing, LLC, Public Domain), KJV는 eBible.org eng-kjv2006_vpl.zip(1769 표준본, Public Domain)입니다. `python3 build_english_compare.py engbsb_vpl.zip eng-kjv2006_vpl.zip`로 `dist/english-compare.js`를 재빌드합니다.
+- 저작권이 있는 NIV, NASB 2020, The Message 본문은 앱에 저장하거나 직접 표시하지 않습니다. 대신 상단의 ‘NIV · NASB · 메시지 (Bible Gateway)’ 링크로 Bible Gateway 한 페이지에서 엽니다.
 - 기존 OTB·WEB 본문과 각주·주석·설교는 ‘공개 본문 · 주석’에 있습니다.
 
 ## 선택 구간의 한국어 주석

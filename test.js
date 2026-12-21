@@ -131,3 +131,143 @@ for(const [b,cs] of Object.entries(keyChapters)) for(const c of cs){
  a.ok(henryKo.some(x=>x[0]===b&&x[1]===c),'key henryKo '+b+' '+c);
 }
 console.log('PASS: dynamic commentary/sermon archive links cover all 1189 chapters and 56 key chapters have notes, commentary, sermons, henryKo', {commentaryLinks:dynCommentary,sermonLinks:dynSermons,keyChapters:Object.values(keyChapters).reduce((n,x)=>n+x.length,0)});
+// ---- english-compare.js (BSB·KJV) 데이터 검증 ----
+const ecw={};require('node:vm').runInNewContext(fs.readFileSync('./dist/english-compare.js','utf8'),{window:ecw});
+const en=ecw.MALSSUM_EN_COMPARE;
+a.ok(en&&en.bsb&&en.kjv,'english-compare.js loads window.MALSSUM_EN_COMPARE.bsb/kjv');
+for(const [ed,expectedVerses] of [['bsb',31086],['kjv',31102]]){
+ const edData=en[ed];
+ a.equal(Object.keys(edData).length,66,ed+' books');
+ a.deepEqual(new Set(Object.keys(edData)),new Set(meta.map(m=>m[0])),ed+' book codes match bible-data');
+ let chapters=0,verses=0;
+ for(const [b,chs] of Object.entries(d)){
+  a.deepEqual(new Set(Object.keys(edData[b])),new Set(Object.keys(chs)),ed+' chapters '+b);
+  for(const [c,vs] of Object.entries(chs)){
+   chapters++;
+   for(const [v,text] of Object.entries(edData[b][c])){
+    verses++;
+    a.equal(typeof text,'string');
+    a.ok(text.trim().length>0,ed+' '+b+' '+c+':'+v+' non-empty');
+   }
+  }
+ }
+ a.equal(chapters,1189); a.equal(verses,expectedVerses);
+}
+a.match(en.bsb.GEN[1][1],/In the beginning God created the heavens and the earth/);
+a.match(en.kjv.GEN[1][1],/In the beginning God created the heaven and the earth/);
+a.match(en.bsb.PSA[23][1],/shepherd/); a.match(en.kjv.PSA[23][1],/shepherd/);
+a.match(en.bsb.PSA[23][4],/You are with me/); a.match(en.kjv.PSA[23][4],/thou \[art\] with me/);
+a.match(en.bsb.JHN[3][16],/God so loved the world/); a.match(en.bsb.JHN[3][16],/eternal life/);
+a.match(en.kjv.JHN[3][16],/everlasting life/);
+a.equal(en.bsb.JHN[5][4],undefined); a.match(en.kjv.JHN[5][4],/angel/);
+a.match(en.bsb.ROM[16][27],/Amen/); a.match(en.kjv.ROM[16][27],/Amen/);
+a.ok(!JSON.stringify(en.kjv).includes('¶'),'KJV VPL pilcrow marks removed');
+console.log('PASS: english-compare.js has 66 books / 1189 chapters for BSB and KJV with key verses');
+const {englishCompareRows}=require('./dist/app.js');
+let enRows=englishCompareRows('PSA',23,4,23,4,d,en);
+a.equal(enRows.length,1); a.equal(enRows[0].verse,4);
+a.equal(enRows[0].web,d.PSA[23][4]); a.equal(enRows[0].bsb,en.bsb.PSA[23][4]); a.equal(enRows[0].kjv,en.kjv.PSA[23][4]);
+enRows=englishCompareRows('JHN',14,31,15,2,d,en);
+a.deepEqual(enRows.map(x=>[x.chapter,x.verse]),[[14,31],[15,1],[15,2]]);
+a.ok(enRows.every(x=>x.web&&x.bsb&&x.kjv));
+enRows=englishCompareRows('JHN',5,4,5,4,d,en);
+a.equal(enRows[0].bsb,''); a.ok(enRows[0].web&&enRows[0].kjv);
+console.log('PASS: englishCompareRows covers verse ranges, cross-chapter ranges, and BSB omissions');
+// ---- 경량 DOM 하네스로 compare 모드 렌더링 검증 ----
+class FakeClassList{
+ constructor(el){this.el=el;}
+ _set(){return new Set((this.el.className||'').split(/\s+/).filter(Boolean));}
+ _save(s){this.el.className=[...s].join(' ');}
+ add(...c){const s=this._set();c.forEach(x=>s.add(x));this._save(s);}
+ remove(...c){const s=this._set();c.forEach(x=>s.delete(x));this._save(s);}
+ toggle(c,force){const s=this._set();const on=force===undefined?!s.has(c):!!force;if(on)s.add(c);else s.delete(c);this._save(s);return on;}
+ contains(c){return this._set().has(c);}
+}
+const fakeMatches=(el,sel)=>{
+ sel=sel.trim();
+ if(sel.startsWith('.'))return el.classList.contains(sel.slice(1));
+ const m=sel.match(/^\[([\w-]+)(?:="([^"]*)")?\]$/);
+ if(m){const k=m[1];const dk=k.startsWith('data-')?k.slice(5).replace(/-([a-z])/g,(_,c)=>c.toUpperCase()):null;const v=dk?(el.dataset[dk]??el.attrs[k]):el.attrs[k];return m[2]===undefined?v!==undefined:v===m[2];}
+ return el.tagName===sel.toUpperCase();
+};
+class FakeEl{
+ constructor(tag,doc){this.tagName=String(tag).toUpperCase();this.doc=doc;this.children=[];this.parentNode=null;this.attrs={};this.dataset={};this.className='';this._text='';this.value='';this.hidden=false;this.disabled=false;this.ev={};this.classList=new FakeClassList(this);}
+ get textContent(){return this.children.length?this.children.map(c=>c.textContent).join(''):this._text;}
+ set textContent(v){this._text=v==null?'':String(v);this.children=[];}
+ append(...items){for(const it of items){if(it==null||it===false)continue;const n=typeof it==='string'?{textContent:it,children:[]}:it;n.parentNode=this;this.children.push(n);}}
+ prepend(...items){const nodes=items.filter(x=>x!=null&&x!==false).map(it=>typeof it==='string'?{textContent:it,children:[]}:it);nodes.forEach(n=>n.parentNode=this);this.children.unshift(...nodes);}
+ replaceChildren(...items){for(const c of this.children)c.parentNode=null;this.children=[];this._text='';this.append(...items);}
+ remove(){const p=this.parentNode;if(!p)return;p.children=p.children.filter(c=>c!==this);this.parentNode=null;}
+ setAttribute(k,v){this.attrs[k]=String(v);if(k==='id')this.id=String(v);if(k==='class')this.className=String(v);if(k.startsWith('data-'))this.dataset[k.slice(5).replace(/-([a-z])/g,(_,c)=>c.toUpperCase())]=String(v);}
+ getAttribute(k){return this.attrs[k]??null;}
+ addEventListener(t,fn){(this.ev[t]??=[]).push(fn);}
+ dispatch(t,e={}){const ev={preventDefault(){},...e};if(typeof this['on'+t]==='function')this['on'+t](ev);for(const fn of this.ev[t]??[])fn(ev);}
+ click(){this.dispatch('click');}
+ focus(){} scrollIntoView(){}
+ add(...items){this.append(...items);}
+ querySelectorAll(sel){const out=[];const walk=n=>{for(const c of n.children){if(c.tagName){if(fakeMatches(c,sel))out.push(c);walk(c);}}};walk(this);return out;}
+ querySelector(sel){return this.querySelectorAll(sel)[0]??null;}
+}
+const html=fs.readFileSync('./dist/index.html','utf8');const blob=html.split('id="bible-data">')[1].split('</script>')[0];
+a.match(html,/id="englishCompare" class="english-compare"[^>]*hidden/);
+a.match(html,/id="compareChapter">이 장 전체 비교</);
+a.match(html,/<script src="english-compare\.js\?v=01"><\/script>/);
+a.match(html,/<script src="app\.js\?v=10"><\/script>/);
+const fakeDoc={_ids:{},_modes:[]};
+fakeDoc.createElement=tag=>new FakeEl(tag,fakeDoc);
+fakeDoc.getElementById=id=>fakeDoc._ids[id]??null;
+fakeDoc.querySelectorAll=sel=>sel==='[data-mode]'?fakeDoc._modes:[];
+for(const id of ['bible-data','book','chapter','edition','footTab','next','noteTab','official','officialGuide','officialLinks','officialRef','officialTitle','panel','prev','query','rangeButton','rangeHelp','rangeView','ref','results','search','sermonTab','study','studyLayout','studyOfficial','title','verseEnd','versePick','verseStart','verses','officialStatus','englishCompare','englishCompareTitle','englishCompareBody','compareChapter','englishCompareHelp'])fakeDoc._ids[id]=new FakeEl('div',fakeDoc);
+fakeDoc._ids['bible-data'].textContent=blob;
+fakeDoc._ids.results.hidden=true; fakeDoc._ids.studyLayout.hidden=true; fakeDoc._ids.englishCompare.hidden=true;
+for(const m of ['bilingual','compare','study']){const b=new FakeEl('button',fakeDoc);b.dataset.mode=m;b.setAttribute('data-mode',m);fakeDoc._modes.push(b);}
+const fctx={console,URL,URLSearchParams,matchMedia:()=>({matches:false}),document:fakeDoc};fctx.window=fctx;
+require('node:vm').createContext(fctx);
+for(const f of ['./dist/study-data.js','./dist/footnotes-ko.js','./dist/korean-otb.js','./dist/english-compare.js','./dist/app.js'])require('node:vm').runInContext(fs.readFileSync(f,'utf8'),fctx,{filename:f});
+const ids=fakeDoc._ids, modeBtn=m=>fakeDoc._modes.find(x=>x.dataset.mode===m);
+const colText=card=>card.querySelectorAll('.en-compare-col').map(c=>c.children[1].textContent);
+// 초기(개역개정 · NIV): 영문 비교 본문 영역 숨김
+a.equal(ids.official.hidden,false); a.equal(ids.studyLayout.hidden,true); a.equal(ids.englishCompare.hidden,true);
+a.equal(ids.officialTitle.textContent,'개역개정 · NIV');
+// 영문 성경 비교 탭
+modeBtn('compare').click();
+a.equal(ids.official.hidden,false); a.equal(ids.studyLayout.hidden,false); a.equal(ids.study.hidden,true);
+a.equal(ids.englishCompare.hidden,false); a.ok(ids.studyLayout.classList.contains('compare-mode'));
+a.equal(ids.officialTitle.textContent,'영문 성경 비교');
+a.match(ids.officialGuide.textContent,/WEB · BSB · KJV를 구절 단위로 바로 비교/);
+a.match(ids.officialGuide.textContent,/NIV·NASB 2020·메시지/);
+a.ok(ids.officialLinks.children.some(x=>/biblegateway\.com/.test(x.href||'')&&/NIV · NASB · 메시지 \(Bible Gateway\)/.test(x.textContent)));
+let body=ids.englishCompareBody;
+a.equal(body.children.length,1,'default selection Psalm 23:4 renders one verse card');
+let card=body.children[0];
+a.equal(card.dataset.verse,'4'); a.match(card.children[0].textContent,/시편 23:4/); a.match(card.children[0].textContent,/4절/);
+a.equal(card.querySelectorAll('.en-compare-col').length,3);
+a.deepEqual(card.querySelectorAll('.en-compare-col').map(c=>c.dataset.edition),['web','bsb','kjv']);
+a.deepEqual(card.querySelectorAll('.en-compare-version').map(x=>x.textContent),['WEB','BSB','KJV']);
+let text=colText(card);
+a.equal(text[0],d.PSA[23][4]); a.match(text[1],/You are with me/); a.match(text[2],/thou \[art\] with me/);
+// 절 클릭 → 선택 구간 갱신
+const v1=ids.verses.querySelector('[data-verse="1"]'); a.ok(v1); v1.click();
+a.equal(body.children.length,1); a.equal(body.children[0].dataset.verse,'1');
+a.match(colText(body.children[0])[1],/shepherd/); a.match(ids.officialRef.textContent,/시편 23:1/);
+// 시작/끝 절 선택(구간 선택과 연동) → 즉시 갱신
+ids.verseStart.value='2'; ids.verseStart.onchange();
+ids.verseEnd.value='5'; ids.verseEnd.onchange();
+a.deepEqual(body.children.map(c=>c.dataset.verse),['2','3','4','5']);
+a.match(ids.officialRef.textContent,/시편 23:2–5/);
+// 이 장 전체 비교
+ids.compareChapter.onclick();
+a.deepEqual(body.children.map(c=>c.dataset.verse),['1','2','3','4','5','6']);
+// 절이 없는 역본은 자리 표시
+ids.query.value='요한복음 5:4'; ids.search.onsubmit({preventDefault(){}});
+card=body.children[0]; a.equal(card.dataset.verse,'4');
+let cbsb=card.querySelectorAll('.en-compare-col')[1];
+a.equal(cbsb.dataset.edition,'bsb'); a.ok(cbsb.querySelector('.en-compare-missing'));
+a.match(cbsb.textContent,/이 역본에는 이 절의 본문이 없습니다/);
+let cols=colText(card); a.match(cols[0],/angel/); a.match(cols[2],/angel/);
+// 개역개정 · NIV 탭으로 돌아오면 영문 비교 본문 영역이 다시 숨겨짐
+modeBtn('bilingual').click();
+a.equal(ids.englishCompare.hidden,true); a.equal(ids.studyLayout.hidden,true); a.equal(ids.official.hidden,false);
+a.equal(ids.officialTitle.textContent,'개역개정 · NIV'); a.match(ids.officialGuide.textContent,/대한성서공회/);
+a.ok(!ids.studyLayout.classList.contains('compare-mode'));
+console.log('PASS: compare mode DOM renders per-verse WEB/BSB/KJV columns, updates on verse click/range pick/chapter button, and hides in bilingual mode');
