@@ -646,36 +646,6 @@ function sermonLinks(b,c,d,books=meta){
  }
  return links;
 }
-const officialVersions={
- bilingual:["NIV"],compare:["NIV","NASB","MSG"]
-};
-function officialLinks(book,c,v,d,w,mode,books=meta){
- const row=books.find(x=>x[0]===book);
- if(!row||!officialVersions[mode])return null;
- [c,v,d,w]=orderRange(+c,+v,+d,+w);
- const refs=[];
- // WEB places the closing doxology in Romans 14; these editions put it in chapter 16.
- for(let a=c;a<=d;a++){
-  const start=a===c?v:null,end=a===d?w:null;
-  if(book==="ROM"&&a===14&&((end??26)>23)){
-   if((start??1)<=23)refs.push([14,start,23]);
-   refs.push([16,Math.max(start??24,24)+1,(end??26)+1]);
-  }else if(book==="ROM"&&a===16&&start===25&&end===25){
-   refs.push([16,25,27]);
-  }else{
-   refs.push([a,start,end]);
-  }
- }
- const ref=refs.some(([ch])=>ch<c||ch>d)?refs.map(([ch,from,to])=>row[3]+" "+ch+(from?":"+from:to?":1":"")+(to&&to!==(from??1)?"-"+to:"")).join(";"):row[3]+" "+c+":"+v+(c!==d?"-"+d+":"+w:w!==v?"-"+w:"");
- const english=new URL("https://www.biblegateway.com/passage/");
- english.searchParams.set("search",ref);
- english.searchParams.set("version",officialVersions[mode].join(";"));
- const korean=refs.map(([ch,from,to])=>({
-  label:row[1]+" "+ch+(from?":"+from:to?":1":"장"),
-  url:"https://bible.bskorea.or.kr/bible/NKRV/"+book+"."+ch+(from?"."+from:to?".1":"")
- }));
- return {english:english.href,korean,ref};
-}
 // 구절 단위 영문 비교: WEB(bible-data) + BSB/KJV(english-compare.js, 퍼블릭 도메인)
 const englishEditionMeta=[["web","WEB","World English Bible"],["bsb","BSB","Berean Standard Bible"],["kjv","KJV","King James Version"]];
 function chapterVerseNumbers(book,c,data,enCompare){
@@ -698,7 +668,7 @@ function englishCompareRows(book,c,v,d,w,data,enCompare){
  }
  return rows;
 }
-if(typeof module!=="undefined")module.exports={meta,notes,commentary,sermons,matchRef,parseLocalRef,overlap,orderRange,rank,localizeReference,footTranslation,getKoreanVerse,officialLinks,koreanCommentaryLinks,commentaryLinks,sermonLinks,henryKo,englishEditionMeta,chapterVerseNumbers,englishCompareRows};
+if(typeof module!=="undefined")module.exports={meta,notes,commentary,sermons,matchRef,parseLocalRef,overlap,orderRange,rank,localizeReference,footTranslation,getKoreanVerse,koreanCommentaryLinks,commentaryLinks,sermonLinks,henryKo,englishEditionMeta,chapterVerseNumbers,englishCompareRows};
 if(typeof document!=="undefined")main();
 function main(){
 const data=JSON.parse($("bible-data").textContent);
@@ -707,7 +677,7 @@ const enCompare=window.MALSSUM_EN_COMPARE??{};
 const ids=meta.filter(x=>data[x[0]]);
 const indexes=Object.fromEntries(ids.map(x=>[x[0],x]));
 const all=ids.flatMap(([b])=>Object.keys(data[b]).map(c=>[b,+c]));
-let book=data.PSA?"PSA":ids[0][0], chapter=data.PSA?.[23]?23:all[0][1], tab="note", mode="bilingual", selection=null, picking=false, anchor=null;
+let book=data.PSA?"PSA":ids[0][0], chapter=data.PSA?.[23]?23:all[0][1], tab="note", mode="study", selection=null, picking=false, anchor=null;
 const node=(tag,s,cls)=>{const x=document.createElement(tag);if(s!==null)x.textContent=s;if(cls)x.className=cls;return x;};
 const option=(label,value)=>{const o=node("option",label);o.value=value;return o;};
 const label=(b,c,v)=>indexes[b][1]+" "+c+(v?":"+v:"장");
@@ -845,29 +815,6 @@ function renderStudy(){
   if(dsl.length){p.append(node("h3","장별 설교 아카이브","listhead"),node("p","선택한 각 장에 맞는 설교 모음과 본문 자료로 연결합니다.","muted small"));appendLinkList(p,dsl,6);}
  }
 }
-function renderOfficial(){
- const [c,v,d,w]=selection;
- $("officialRef").textContent=rangeLabel(book,c,v,d,w);
- const name=mode==="compare"?"영문 성경 비교":"개역개정 · NIV";
- $("officialTitle").textContent=name;
- $("officialGuide").textContent=mode==="compare"
-  ?"WEB · BSB · KJV를 구절 단위로 바로 비교하고, 저작권 역본(NIV·NASB 2020·메시지)은 아래 링크로 열 수 있습니다."
-  :"대한성서공회에서 개역개정의 시작 절을, Bible Gateway에서 NIV의 선택 구간을 각각 엽니다.";
- const status=$("officialStatus");
- if(status)status.textContent=mode==="compare"
-  ?"WEB · BSB · KJV는 퍼블릭 도메인으로 앱 안에서 바로 읽습니다. NIV · NASB 2020 · 메시지는 Bible Gateway에서 열립니다."
-  :"정식 번역은 출처 웹사이트에서 열립니다. 앱 안에서 바로 읽을 수 있는 OTB·WEB 본문과 각주는 ‘공개 본문 · 주석’에 있습니다.";
- const calls=$("officialLinks");
- calls.replaceChildren();
- const dest=officialLinks(book,c,v,d,w,mode,ids);if(!dest)return;
- if(mode==="bilingual"){
-  dest.korean.forEach(({label,url})=>{
-   const a=link("개역개정 · "+label,url);a.className="official-button";calls.append(a);
-  });
- }
- const a=link(mode==="compare"?"NIV · NASB · 메시지 (Bible Gateway)":"NIV 본문 열기",dest.english);
- a.className="official-button primary";calls.append(a);
-}
 function renderEnglishCompare(){
  const host=$("englishCompareBody");if(!host)return;
  const [c,v,d,w]=selection;
@@ -896,30 +843,15 @@ function renderEnglishCompare(){
  }
 }
 function setMode(next){
- if(!["bilingual","compare","study"].includes(next))return;
+ if(!["compare","study"].includes(next))return;
  mode=next;
  for(const b of document.querySelectorAll("[data-mode]"))b.setAttribute("aria-pressed",b.dataset.mode===mode);
- $("official").hidden=mode==="study";
- $("studyLayout").hidden=mode==="bilingual";
- $("versePick").hidden=mode==="study";
+ $("studyLayout").hidden=false;
  $("studyLayout").classList.toggle("compare-mode",mode==="compare");
  $("study").hidden=mode==="compare";
  $("englishCompare").hidden=mode!=="compare";
- $("query").placeholder=mode==="study"?"시편 23:1–6 또는 목자":"예: 요한복음 3:16–18";
+ $("query").placeholder="시편 23:1–6, 3-10 또는 목자";
  if(mode==="compare")paint();
- else if(mode!=="study")renderOfficial();
-}
-function paintPick(){
- const [c,v,d,w]=selection;
- const numbers=Object.keys(data[book][chapter]);
- const ending=Object.keys(data[book][d]);
- const start=$("verseStart"),end=$("verseEnd");
- start.replaceChildren(...numbers.map(n=>option(n+"절",n)));
- end.replaceChildren(...ending.map(n=>option(n+"절",n)));
- start.value=String(c===chapter?v:numbers[0]);
- end.value=String(w);
- start.onchange=()=>{const n=+start.value;show(book,chapter,n,chapter,n);};
- end.onchange=()=>{let n=+end.value;show(book,c,v,d,n);};
 }
 function paint(){
  const [c,v,d,w]=selection;
@@ -929,8 +861,6 @@ function paint(){
  $("rangeHelp").textContent=picking?(anchor?"이제 마지막 절을 누르세요. 다음 장으로 이동해도 시작 절이 유지됩니다.":"시작 절을 먼저 누르세요."):"구간 선택을 누른 뒤 시작 절과 끝 절을 차례로 누르세요.";
  $("rangeView").textContent=rangeLabel(book,c,v,d,w)+" 자료 보기";
  renderStudy();
- paintPick();
- if(mode!=="study")renderOfficial();
  if(mode==="compare")renderEnglishCompare();
 }
 function select(v){
@@ -1009,8 +939,7 @@ $("search").onsubmit=e=>{
 };
 show(book,chapter,4);
 for(const b of document.querySelectorAll("[data-mode]"))b.onclick=()=>setMode(b.dataset.mode);
-$("studyOfficial").onclick=()=>{tab="note";setMode("study");renderStudy();goStudy();};
-setMode("bilingual");
+setMode("study");
 $("compareChapter").onclick=()=>{
  const nums=chapterVerseNumbers(book,chapter,data,enCompare);
  if(!nums.length)return;
