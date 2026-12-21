@@ -913,7 +913,6 @@ const showTarget=([b,c,v,d,w])=>{
  const a=v!==null&&d!==undefined?orderRange(c,v,d,w):[c,v,c,v];
  show(b,...a);return true;
 };
-for(const el of document.querySelectorAll("[data-jump]"))el.onclick=()=>{$("results").hidden=true;showTarget(matchRef(el.dataset.jump,ids));};
 $("search").onsubmit=e=>{
  e.preventDefault();const raw=$("query").value.trim();if(!raw)return;const target=matchRef(raw,ids), panel=$("results");panel.replaceChildren();panel.hidden=false;
  if(target){if(showTarget(target))panel.hidden=true;else panel.append(node("p","해당 구간을 찾지 못했습니다. 장·절 번호를 확인해 주세요."));return;}
