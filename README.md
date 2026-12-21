@@ -1,9 +1,9 @@
 # 말씀 곁
-개역한글판(1961)과 영어 역본(WEB·BSB·KJV)을 절별로 함께 읽는 정적 웹앱입니다.
+개역한글판(1961)과 영어 역본(WEB·BSB·KJV·FBV)을 절별로 함께 읽는 정적 웹앱입니다.
 - 실행: dist/index.html을 브라우저에서 열면 됩니다. 별도 서버와 API 키가 필요 없습니다.
 - 예: 시편 23:4 → 주석 / 관련 설교, 요한복음 15:5 → 주석 / 관련 설교.
 - 검색: 한국어 책 이름과 장절, 개역한글판·영어(WEB) 본문 부분 문자열 검색. 보고 있는 책·장 기준으로 숫자만 입력하면 해당 절(1, 3절)이나 구간(3-10, 3절-10절)으로 바로 이동하고, 책 이름 없이 23장·23:4·23:1-6 같은 장절도 현재 책에서 찾습니다. 구간 검색(시편 23:1–6, 요한복음 14:31–15:9)과 구간 선택 버튼을 지원합니다. 같은 책 안에서는 장을 넘겨 선택할 수 있습니다. 전권 66권 1,189장 각 장에 장별 주석·설교 아카이브 링크가 자동으로 연결됩니다. 주요 56개 장에는 편집 해설(notes), 참고 주석(commentary), 설교(sermons), 매튜 헨리 한국어 요지(henryKo)를 추가로 제공합니다.
-- 소스: index.template.html(화면), dist/app.js(검색·자료 연결·한국어 해설), build.py(WEB 데이터 빌드), build_korean_krv.py(개역한글판 빌드), build_english_compare.py(BSB·KJV 빌드).
+- 소스: index.template.html(화면), dist/app.js(검색·자료 연결·한국어 해설), build.py(WEB 데이터 빌드), build_korean_krv.py(개역한글판 빌드), build_english_compare.py(BSB·KJV·FBV 빌드).
 - 재빌드: https://ebible.org/Scriptures/engwebp_vpl.zip 을 받은 뒤 python3 build.py /path/to/engwebp_vpl.zip.
 - 본문: 영어는 https://ebible.org/details.php?id=engwebp 및 https://ebible.org/engwebp/copyright.htm, 한국어는 저작재산권이 만료된 성경전서 개역한글판(대한성서공회, 1961)입니다. 판권 허용이 확인되지 않은 한국어 번역과 현대 설교 전문은 포함하지 않습니다. 설교는 원출처 링크와 독자적 짧은 한국어 요약만 제공합니다.
 
@@ -30,8 +30,8 @@
 
 ## 개역한글판 + 영어 역본 체크박스 화면
 - 페이지를 열면 왼쪽에 개역한글판 본문과 영어 WEB(기본 체크), 오른쪽(모바일은 아래)에 주석·각주·설교 패널이 바로 표시됩니다.
-- 본문 위의 ‘영어 성경’ 체크박스로 WEB · BSB · KJV를 각각 켜고 끌 수 있습니다. 체크된 영어 역본마다 WEB/BSB/KJV 라벨과 본문이 각 절에 함께 표시되며, 모두 해제하면 개역한글판만 표시됩니다.
-- 출처·라이선스: WEB은 eBible.org engwebp_vpl.zip(퍼블릭 도메인, bible-data에 내장), BSB는 eBible.org engbsb_vpl.zip(BSB Publishing, LLC, Public Domain), KJV는 eBible.org eng-kjv2006_vpl.zip(1769 표준본, Public Domain)입니다. `python3 build_english_compare.py engbsb_vpl.zip eng-kjv2006_vpl.zip`로 `dist/english-compare.js`를 재빌드합니다.
+- 본문 위의 ‘영어 성경’ 체크박스로 WEB · BSB · KJV · FBV를 각각 켜고 끌 수 있습니다. 체크된 영어 역본마다 WEB/BSB/KJV/FBV 라벨과 본문이 각 절에 함께 표시되며, 모두 해제하면 개역한글판만 표시됩니다. 기본 체크는 WEB만입니다.
+- 출처·라이선스: WEB은 eBible.org engwebp_vpl.zip(퍼블릭 도메인, bible-data에 내장), BSB는 eBible.org engbsb_vpl.zip(BSB Publishing, LLC, Public Domain), KJV는 eBible.org eng-kjv2006_vpl.zip(1769 표준본, Public Domain), FBV는 eBible.org engfbv_vpl.zip(Free Bible Version, © 2018 Dr. Jonathan Gallagher, CC BY-SA 4.0)입니다. FBV VPL은 초기 사본에 없는 17개 절을 빈 본문으로 두고 있어 빌드할 때 제외하며(비어 있는 절 0개, 66권·1,189장·31,087절), 화면에서는 BSB와 같은 ‘이 역본에는 이 절의 본문이 없습니다.’ 안내로 표시됩니다. `python3 build_english_compare.py engbsb_vpl.zip eng-kjv2006_vpl.zip engfbv_vpl.zip`로 `dist/english-compare.js`를 재빌드합니다.
 - 저작권이 있는 개역개정·NIV·NASB 2020·The Message 본문은 앱에 저장하거나 직접 표시하지 않으며, 외부 링크 전용 화면도 두지 않습니다.
 
 ## 선택 구간의 한국어 주석

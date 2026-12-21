@@ -650,12 +650,12 @@ function sermonLinks(b,c,d,books=meta){
  }
  return links;
 }
-// 구절 단위 영문 비교: WEB(bible-data) + BSB/KJV(english-compare.js, 퍼블릭 도메인)
-const englishEditionMeta=[["web","WEB","World English Bible"],["bsb","BSB","Berean Standard Bible"],["kjv","KJV","King James Version"]];
+// 구절 단위 영문 비교: WEB(bible-data) + BSB/KJV(english-compare.js, 퍼블릭 도메인) + FBV(english-compare.js, CC BY-SA 4.0)
+const englishEditionMeta=[["web","WEB","World English Bible"],["bsb","BSB","Berean Standard Bible"],["kjv","KJV","King James Version"],["fbv","FBV","Free Bible Version"]];
 function chapterVerseNumbers(book,c,data,enCompare){
  const keys=new Set();
  const add=o=>{if(o)for(const k of Object.keys(o))if(/^\d+$/.test(k))keys.add(+k);};
- add(data?.[book]?.[c]);add(enCompare?.bsb?.[book]?.[c]);add(enCompare?.kjv?.[book]?.[c]);
+ add(data?.[book]?.[c]);add(enCompare?.bsb?.[book]?.[c]);add(enCompare?.kjv?.[book]?.[c]);add(enCompare?.fbv?.[book]?.[c]);
  return [...keys].sort((x,y)=>x-y);
 }
 function englishCompareRows(book,c,v,d,w,data,enCompare){
@@ -667,7 +667,7 @@ function englishCompareRows(book,c,v,d,w,data,enCompare){
   const from=ch===c?v:nums[0],to=ch===d?w:nums[nums.length-1];
   for(const n of nums){
    if(n<from||n>to)continue;
-   rows.push({book,chapter:ch,verse:n,web:data?.[book]?.[ch]?.[n]??"",bsb:enCompare?.bsb?.[book]?.[ch]?.[n]??"",kjv:enCompare?.kjv?.[book]?.[ch]?.[n]??""});
+   rows.push({book,chapter:ch,verse:n,web:data?.[book]?.[ch]?.[n]??"",bsb:enCompare?.bsb?.[book]?.[ch]?.[n]??"",kjv:enCompare?.kjv?.[book]?.[ch]?.[n]??"",fbv:enCompare?.fbv?.[book]?.[ch]?.[n]??""});
   }
  }
  return rows;
@@ -683,8 +683,8 @@ const ids=meta.filter(x=>data[x[0]]);
 const indexes=Object.fromEntries(ids.map(x=>[x[0],x]));
 const all=ids.flatMap(([b])=>Object.keys(data[b]).map(c=>[b,+c]));
 let book=data.PSA?"PSA":ids[0][0], chapter=data.PSA?.[23]?23:all[0][1], tab="note", selection=null, picking=false, anchor=null;
-const editionPicks={web:"enPickWeb",bsb:"enPickBsb",kjv:"enPickKjv"};
-const enabled={web:true,bsb:false,kjv:false};
+const editionPicks={web:"enPickWeb",bsb:"enPickBsb",kjv:"enPickKjv",fbv:"enPickFbv"};
+const enabled={web:true,bsb:false,kjv:false,fbv:false};
 const activeEditions=()=>englishEditionMeta.filter(([k])=>enabled[k]);
 const updateEditionLabel=()=>{const names=activeEditions().map(x=>x[1]);$("edition").textContent="개역한글판"+(names.length?" · "+names.join(" · "):"");};
 const node=(tag,s,cls)=>{const x=document.createElement(tag);if(s!==null)x.textContent=s;if(cls)x.className=cls;return x;};

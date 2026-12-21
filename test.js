@@ -107,7 +107,7 @@ a.equal(getKoreanVerse(krv,'ACT',8,37).text,'');
 a.match(getKoreanVerse(krv,'ACT',8,37).reference,/없습니다/);
 a.match(getKoreanVerse(krv,'1SA',30,31).reference,/30:30/);
 console.log('PASS: 개역한글판 66 books / 1189 chapters / 31102 verses with key verses and verse-number mappings');
-// ---- 단일 통합 화면: 영문 성경 비교 탭 제거, 영어 역본 체크박스(WEB·BSB·KJV) ----
+// ---- 단일 통합 화면: 영문 성경 비교 탭 제거, 영어 역본 체크박스(WEB·BSB·KJV·FBV) ----
 const app=require('./dist/app.js'), appSource=fs.readFileSync('./dist/app.js','utf8');
 a.equal(app.officialLinks,undefined);
 for(const token of ['renderOfficial','officialVersions','officialLinks','studyOfficial','paintPick','bilingual','renderEnglishCompare','setMode','englishCompareBody','compareChapter'])a.ok(!appSource.includes(token),'removed UI code still present: '+token);
@@ -122,12 +122,16 @@ for(const html of [template,fs.readFileSync('./dist/index.html','utf8')]){
  a.match(html,/<input type="checkbox" id="enPickWeb" data-edition="web" checked>/);
  a.match(html,/<input type="checkbox" id="enPickBsb" data-edition="bsb">/);
  a.match(html,/<input type="checkbox" id="enPickKjv" data-edition="kjv">/);
+ a.match(html,/<input type="checkbox" id="enPickFbv" data-edition="fbv">/);
+ a.ok(html.indexOf('id="enPickWeb"')<html.indexOf('id="enPickBsb"')&&html.indexOf('id="enPickBsb"')<html.indexOf('id="enPickKjv"')&&html.indexOf('id="enPickKjv"')<html.indexOf('id="enPickFbv"'),'FBV checkbox is 4th after WEB, BSB, KJV');
  a.match(html,/<script src="korean-krv\.js\?v=01"><\/script>/);
- a.match(html,/<script src="app\.js\?v=13"><\/script>/);
+ a.match(html,/<script src="english-compare\.js\?v=02"><\/script>/);
+ a.match(html,/<script src="app\.js\?v=14"><\/script>/);
+ a.match(html,/<a href="https:\/\/ebible\.org\/details\.php\?id=engfbv"[^>]*>Free Bible Version · CC BY-SA 4\.0<\/a>/);
  a.match(html,/한글 본문: 성경전서 개역한글판 \(대한성서공회, 1961 · 저작재산권 만료/);
  for(const gone of ['id="official"','개역개정 · NIV','data-mode="bilingual"','id="studyOfficial"','id="versePick"','id="officialLinks"','renderOfficial'])a.ok(!html.includes(gone),'removed UI still in HTML: '+gone);
 }
-console.log('PASS: single-screen UI drops the English compare tab and adds WEB/BSB/KJV checkboxes with app.js?v=13');
+console.log('PASS: single-screen UI drops the English compare tab and adds WEB/BSB/KJV/FBV checkboxes with app.js?v=14 and english-compare.js?v=02');
 const {koreanCommentaryLinks,henryKo}=require('./dist/app.js');
 const kh=koreanCommentaryLinks('JHN',14,15);
 a.deepEqual(kh.map(x=>x[0]),['요한복음 14장 한국어 주석','요한복음 15장 한국어 주석']);
@@ -175,11 +179,11 @@ for(const [b,cs] of Object.entries(keyChapters)) for(const c of cs){
  a.ok(henryKo.some(x=>x[0]===b&&x[1]===c),'key henryKo '+b+' '+c);
 }
 console.log('PASS: dynamic commentary/sermon archive links cover all 1189 chapters and 56 key chapters have notes, commentary, sermons, henryKo', {commentaryLinks:dynCommentary,sermonLinks:dynSermons,keyChapters:Object.values(keyChapters).reduce((n,x)=>n+x.length,0)});
-// ---- english-compare.js (BSB·KJV) 데이터 검증 ----
+// ---- english-compare.js (BSB·KJV·FBV) 데이터 검증 ----
 const ecw={};require('node:vm').runInNewContext(fs.readFileSync('./dist/english-compare.js','utf8'),{window:ecw});
 const en=ecw.MALSSUM_EN_COMPARE;
-a.ok(en&&en.bsb&&en.kjv,'english-compare.js loads window.MALSSUM_EN_COMPARE.bsb/kjv');
-for(const [ed,expectedVerses] of [['bsb',31086],['kjv',31102]]){
+a.ok(en&&en.bsb&&en.kjv&&en.fbv,'english-compare.js loads window.MALSSUM_EN_COMPARE.bsb/kjv/fbv');
+for(const [ed,expectedVerses] of [['bsb',31086],['kjv',31102],['fbv',31087]]){
  const edData=en[ed];
  a.equal(Object.keys(edData).length,66,ed+' books');
  a.deepEqual(new Set(Object.keys(edData)),new Set(meta.map(m=>m[0])),ed+' book codes match bible-data');
@@ -205,18 +209,25 @@ a.match(en.bsb.JHN[3][16],/God so loved the world/); a.match(en.bsb.JHN[3][16],/
 a.match(en.kjv.JHN[3][16],/everlasting life/);
 a.equal(en.bsb.JHN[5][4],undefined); a.match(en.kjv.JHN[5][4],/angel/);
 a.match(en.bsb.ROM[16][27],/Amen/); a.match(en.kjv.ROM[16][27],/Amen/);
+a.match(en.fbv.GEN[1][1],/In the beginning God created the heavens and the earth/);
+a.match(en.fbv.PSA[23][1],/shepherd/);
+a.match(en.fbv.PSA[23][4],/you are right there with me/i);
+a.match(en.fbv.JHN[3][16],/God loved the world/); a.match(en.fbv.JHN[3][16],/eternal life/);
+a.equal(en.fbv.JHN[5][4],undefined); a.equal(en.fbv.ACT[8][37],undefined);
+a.match(en.fbv.ROM[16][27],/Amen/);
+a.match(en.fbv['3JN'][1][15],/peace be with you/i);
 a.ok(!JSON.stringify(en.kjv).includes('¶'),'KJV VPL pilcrow marks removed');
-console.log('PASS: english-compare.js has 66 books / 1189 chapters for BSB and KJV with key verses');
+console.log('PASS: english-compare.js has 66 books / 1189 chapters for BSB, KJV and FBV with key verses');
 const {englishCompareRows}=require('./dist/app.js');
 let enRows=englishCompareRows('PSA',23,4,23,4,d,en);
 a.equal(enRows.length,1); a.equal(enRows[0].verse,4);
-a.equal(enRows[0].web,d.PSA[23][4]); a.equal(enRows[0].bsb,en.bsb.PSA[23][4]); a.equal(enRows[0].kjv,en.kjv.PSA[23][4]);
+a.equal(enRows[0].web,d.PSA[23][4]); a.equal(enRows[0].bsb,en.bsb.PSA[23][4]); a.equal(enRows[0].kjv,en.kjv.PSA[23][4]); a.equal(enRows[0].fbv,en.fbv.PSA[23][4]);
 enRows=englishCompareRows('JHN',14,31,15,2,d,en);
 a.deepEqual(enRows.map(x=>[x.chapter,x.verse]),[[14,31],[15,1],[15,2]]);
-a.ok(enRows.every(x=>x.web&&x.bsb&&x.kjv));
+a.ok(enRows.every(x=>x.web&&x.bsb&&x.kjv&&x.fbv));
 enRows=englishCompareRows('JHN',5,4,5,4,d,en);
-a.equal(enRows[0].bsb,''); a.ok(enRows[0].web&&enRows[0].kjv);
-console.log('PASS: englishCompareRows covers verse ranges, cross-chapter ranges, and BSB omissions');
+a.equal(enRows[0].bsb,''); a.equal(enRows[0].fbv,''); a.ok(enRows[0].web&&enRows[0].kjv);
+console.log('PASS: englishCompareRows covers verse ranges, cross-chapter ranges, and BSB/FBV omissions');
 // ---- 경량 DOM 하네스로 통합 화면 렌더링 검증 ----
 class FakeClassList{
  constructor(el){this.el=el;}
@@ -256,14 +267,15 @@ const html=fs.readFileSync('./dist/index.html','utf8');const blob=html.split('id
 a.match(html,/<input type="checkbox" id="enPickWeb" data-edition="web" checked>/);
 a.match(html,/<input type="checkbox" id="enPickBsb" data-edition="bsb">/);
 a.match(html,/<input type="checkbox" id="enPickKjv" data-edition="kjv">/);
+a.match(html,/<input type="checkbox" id="enPickFbv" data-edition="fbv">/);
 a.match(html,/<script src="korean-krv\.js\?v=01"><\/script>/);
-a.match(html,/<script src="english-compare\.js\?v=01"><\/script>/);
-a.match(html,/<script src="app\.js\?v=13"><\/script>/);
+a.match(html,/<script src="english-compare\.js\?v=02"><\/script>/);
+a.match(html,/<script src="app\.js\?v=14"><\/script>/);
 const fakeDoc={_ids:{}};
 fakeDoc.createElement=tag=>new FakeEl(tag,fakeDoc);
 fakeDoc.getElementById=id=>fakeDoc._ids[id]??null;
 fakeDoc.querySelectorAll=()=>[];
-for(const id of ['bible-data','book','chapter','edition','enPickWeb','enPickBsb','enPickKjv','footTab','next','noteTab','panel','prev','query','rangeButton','rangeHelp','rangeView','ref','results','search','sermonTab','study','studyLayout','title','verses'])fakeDoc._ids[id]=new FakeEl('input',fakeDoc);
+for(const id of ['bible-data','book','chapter','edition','enPickWeb','enPickBsb','enPickKjv','enPickFbv','footTab','next','noteTab','panel','prev','query','rangeButton','rangeHelp','rangeView','ref','results','search','sermonTab','study','studyLayout','title','verses'])fakeDoc._ids[id]=new FakeEl('input',fakeDoc);
 fakeDoc._ids['bible-data'].textContent=blob;
 fakeDoc._ids.results.hidden=true;
 const fctx={console,URL,URLSearchParams,matchMedia:()=>({matches:false}),document:fakeDoc};fctx.window=fctx;
@@ -281,7 +293,7 @@ a.equal(ids.edition.textContent,'개역한글판 · WEB');
 a.equal(ids.ref.textContent,'시편 23:4');
 a.equal(ids.verses.children.length,6);
 a.deepEqual(pressed(),[4]);
-a.equal(ids.enPickWeb.checked,true); a.equal(ids.enPickBsb.checked,false); a.equal(ids.enPickKjv.checked,false);
+a.equal(ids.enPickWeb.checked,true); a.equal(ids.enPickBsb.checked,false); a.equal(ids.enPickKjv.checked,false); a.equal(ids.enPickFbv.checked,false);
 let v4=ids.verses.querySelector('[data-verse="4"]');
 a.equal(v4.querySelectorAll('.parallel-ko').length,1);
 a.ok(v4.querySelectorAll('.parallel-ko')[0].classList.contains('parallel-ko'));
@@ -304,8 +316,15 @@ v4=ids.verses.querySelector('[data-verse="4"]');
 a.deepEqual(editionsOf(v4),['web','bsb','kjv']); a.deepEqual(tagsOf(v4),['WEB','BSB','KJV']);
 a.match(versionText(v4,'kjv'),/thou \[art\] with me/);
 a.equal(v4.querySelectorAll('.parallel-ko').length,1);
+// FBV 체크 → 4개 역본 표시
+toggle('enPickFbv',true);
+a.equal(ids.edition.textContent,'개역한글판 · WEB · BSB · KJV · FBV');
+v4=ids.verses.querySelector('[data-verse="4"]');
+a.deepEqual(editionsOf(v4),['web','bsb','kjv','fbv']); a.deepEqual(tagsOf(v4),['WEB','BSB','KJV','FBV']);
+a.match(versionText(v4,'fbv'),/you are right there with me/i);
+a.equal(v4.querySelectorAll('.parallel-ko').length,1);
 // 모두 해제 → 개역한글판만 표시
-toggle('enPickWeb',false); toggle('enPickBsb',false); toggle('enPickKjv',false);
+toggle('enPickWeb',false); toggle('enPickBsb',false); toggle('enPickKjv',false); toggle('enPickFbv',false);
 a.equal(ids.edition.textContent,'개역한글판');
 v4=ids.verses.querySelector('[data-verse="4"]');
 a.equal(v4.querySelectorAll('.en-versions').length,0);
@@ -333,24 +352,28 @@ ids.verses.querySelector('[data-verse="5"]').click();
 a.equal(ids.ref.textContent,'시편 23:2–5'); a.deepEqual(pressed(),[2,3,4,5]);
 a.equal(ids.rangeButton.getAttribute('aria-pressed'),'false');
 // 절이 없는 역본은 자리 표시 + 개역한글판 미수록 절 안내
-toggle('enPickBsb',true); toggle('enPickKjv',true);
+toggle('enPickBsb',true); toggle('enPickKjv',true); toggle('enPickFbv',true);
 ids.query.value='요한복음 5:4'; ids.search.onsubmit({preventDefault(){}});
 a.match(ids.title.textContent,/요한복음 5장/); a.equal(ids.ref.textContent,'요한복음 5:4');
 let c5=ids.verses.querySelector('[data-verse="4"]'); a.ok(c5);
-a.deepEqual(editionsOf(c5),['web','bsb','kjv']);
+a.deepEqual(editionsOf(c5),['web','bsb','kjv','fbv']);
 a.ok(c5.querySelectorAll('.en-version').find(x=>x.dataset.edition==='bsb').querySelectorAll('.en-version-text')[0].classList.contains('missing-verse'));
 a.match(versionText(c5,'bsb'),/이 역본에는 이 절의 본문이 없습니다/);
+a.ok(c5.querySelectorAll('.en-version').find(x=>x.dataset.edition==='fbv').querySelectorAll('.en-version-text')[0].classList.contains('missing-verse'));
+a.match(versionText(c5,'fbv'),/이 역본에는 이 절의 본문이 없습니다/);
 a.match(versionText(c5,'web'),/angel/); a.match(versionText(c5,'kjv'),/angel/);
 a.match(c5.querySelectorAll('.parallel-ko')[0].textContent,/천사가 가끔 못에 내려와/);
 ids.query.value='사도행전 8:37'; ids.search.onsubmit({preventDefault(){}});
 let c37=ids.verses.querySelector('[data-verse="37"]'); a.ok(c37);
 a.ok(c37.querySelectorAll('.parallel-ko')[0].classList.contains('missing-verse'));
 a.match(c37.querySelectorAll('.parallel-ko')[0].textContent,/개역한글판에는 이 절이 없습니다/);
+a.ok(c37.querySelectorAll('.en-version').find(x=>x.dataset.edition==='fbv').querySelectorAll('.en-version-text')[0].classList.contains('missing-verse'));
+a.match(versionText(c37,'fbv'),/이 역본에는 이 절의 본문이 없습니다/);
 ids.query.value='로마서 14:24'; ids.search.onsubmit({preventDefault(){}});
 let c1424=ids.verses.querySelector('[data-verse="24"]'); a.ok(c1424);
 a.match(c1424.querySelectorAll('.parallel-ko')[0].textContent,/영세 전부터 감취었다가/);
 a.match(c1424.querySelectorAll('.parallel-ko')[0].textContent,/한글 개역한글판 로마서 16:25/);
-console.log('PASS: first screen shows 개역한글판 + checked English editions (WEB default; BSB/KJV toggle), keeps selection, range pick, and missing-verse notes');
+console.log('PASS: first screen shows 개역한글판 + checked English editions (WEB default; BSB/KJV/FBV toggle), keeps selection, range pick, and missing-verse notes');
 // ---- 숫자·절·구간 검색(현재 책·장 기준) DOM 검증 ----
 const submit=q=>{ids.query.value=q;ids.search.onsubmit({preventDefault(){}});};
 // 사용자 신고 재현: 창세기 5:3에서 "1"을 입력하면 130세 같은 본문이 아니라 1절이 선택된다
@@ -413,5 +436,6 @@ a.equal(ids.verses.querySelector('[data-verse="1"]').querySelectorAll('.parallel
 submit('시편 23:1-6');
 a.equal(ids.title.textContent,'시편 23장'); a.equal(ids.ref.textContent,'시편 23:1–6'); a.deepEqual(pressed(),[1,2,3,4,5,6]); a.equal(ids.results.hidden,true);
 // 검색 후에도 체크박스로 고른 영어 역본 상태 유지
-a.equal(ids.edition.textContent,'개역한글판 · WEB · BSB · KJV');
+a.equal(ids.edition.textContent,'개역한글판 · WEB · BSB · KJV · FBV');
+a.deepEqual(editionsOf(ids.verses.querySelector('[data-verse="1"]')),['web','bsb','kjv','fbv']);
 console.log('PASS: numeric verse/range search resolves within current chapter, rejects out-of-range, keeps word and book+ref searches on 개역한글판');
