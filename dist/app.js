@@ -78,6 +78,7 @@ const henryKo=[
  ["GEN",1,3,5,"빛을 있게 하시는 말씀","헨리는 하나님께서 빛을 원하시고 말씀하시자 곧 빛이 생겼다는 데 주목합니다. 그는 이 장면을 영적 삶에 비유해, 하나님의 은혜가 먼저 깨달음을 비춰 어둠에서 빛으로 이끈다고 읽습니다."]
 ];
 
+
 // 전권 핵심 장 보강 자료: 장 단위 성경 주석·설교 링크와 독자적 한국어 요약
 notes.push(...[
 ["GEN", 1, 1, 1, "시작과 창조주", "이 구절은 세계가 스스로 생겨난 것이 아니라 하나님에게서 시작되었다는 신앙의 선언입니다. 이어지는 장면은 하나님이 질서와 생명을 주시는 분이라는 점을 단계적으로 보여 줍니다.", "https://ebible.org/engwebp/GEN01.htm"],
@@ -377,7 +378,7 @@ sermons.push(...[
 ["ECC", 3, 1, 10, true, "All In The Plan", "앤드루 알란 · Partick Free Church · 2014.06.29 (SermonAudio)", "모든 일에 때가 있다는 전도서의 말씀에서 하나님의 계획과 인간 삶의 의미를 찾습니다.", "https://www.sermonaudio.com/sermons/629141513506"],
 ["ISA", 6, 1, 8, true, "Holy, Holy, Holy Is the Lord of Hosts", "존 파이퍼 · Desiring God · 1984.01.01", "이사야가 본 거룩하신 하나님의 환상과 그 앞에서 이사야가 보낸 자가 되는 과정을 다룹니다.", "https://www.desiringgod.org/messages/holy-holy-holy-is-the-lord-of-hosts"],
 ["ISA", 6, 1, 13, true, "‘Holy, Holy, Holy’", "데이비드 매디스 · Desiring God · 2021.02.07", "거룩하신 하나님을 뵙는 것이 왜 절망이 아니라 소망이 되는지 살핍니다.", "https://www.desiringgod.org/messages/holy-holy-holy"],
-["ISA", 40, 1, 5, true, "Three Meditations on \"The Messiah\"", "존 파이퍼 · Desiring God · 1988.12.11", "이사야 40장의 위로와 메시아 사상에 관한 메시지입니다.", "https://www.desiringgod.org/messages/three-meditations-on-the-messiah"],
+["ISA", 40, 5, 5, true, "Three Meditations on \"The Messiah\"", "존 파이퍼 · Desiring God · 1988.12.11", "이사야 40장의 위로와 메시아 사상에 관한 메시지입니다.", "https://www.desiringgod.org/messages/three-meditations-on-the-messiah"],
 ["ISA", 40, 8, 8, true, "Thanksgiving Toward the Past, Faith Toward the Future", "존 파이퍼 · Desiring God · 1999.11.21", "하나님의 말씀은 영원히 서 있다는 확신이 과거에 대한 감사와 미래에 대한 믿음을 어떻게 낳는지 설명합니다.", "https://www.desiringgod.org/messages/thanksgiving-toward-the-past-faith-toward-the-future"],
 ["ISA", 53, 1, 6, true, "Surely He Has Borne Our Griefs", "존 파이퍼 · Desiring God · 1993.03.14", "고난받는 종이 우리의 질고와 슬픔을 대신 담당하신 일을 묵상합니다.", "https://www.desiringgod.org/messages/surely-he-has-borne-our-griefs"],
 ["ISA", 53, 10, 10, true, "The Pleasure of God in Bruising the Son", "존 파이퍼 · Desiring God · 1987.03.08", "하나님이 아들을 상하게 하시는 고난의 의미를 이사야 53장에서 설명합니다.", "https://www.desiringgod.org/messages/the-pleasure-of-god-in-bruising-the-son"],
@@ -394,12 +395,12 @@ sermons.push(...[
 ["MAT", 11, 2, 6, true, "John the Baptist's Inquiry", "리곤니어 사역 · Ligonier Ministries", "감옥에 갇힌 세례 요한의 질문과 예수의 답변을 통해 메시아의 표적을 살핍니다.", "https://learn.ligonier.org/sermons/john-baptists-inquiry"],
 ["MAT", 11, 25, 30, true, "The Greatness of John the Baptist", "리곤니어 사역 · Ligonier Ministries", "세례 요한의 위대함과 천국에서 가장 작은 자의 의미를 통해 하나님 나라를 설명합니다.", "https://learn.ligonier.org/sermons/greatness-john-baptist"],
 ["MAT", 28, 1, 10, true, "Worship the Risen Christ", "존 파이퍼 · Desiring God · 1983.04.03", "부활하신 예수를 만난 여인들의 두려움과 기쁨을 통해 참된 예배를 묵상합니다.", "https://www.desiringgod.org/messages/worship-the-risen-christ"],
-["MAT", 28, 16, 20, true, "All Authority in Heaven and Earth", "존 파이퍼 · Desiring God · 2015.10.08", "부활하신 그리스도의 모든 권세가 지상 명령과 선교의 근거가 되는 것을 설명합니다.", "https://www.desiringgod.org/messages/all-authority-in-heaven-and-earth"],
+["MAT", 28, 18, 20, true, "All Authority in Heaven and Earth", "존 파이퍼 · Desiring God · 2015.10.08", "부활하신 그리스도의 모든 권세가 지상 명령과 선교의 근거가 되는 것을 설명합니다.", "https://www.desiringgod.org/messages/all-authority-in-heaven-and-earth"],
 ["MRK", 10, 1, 12, true, "What God Has Joined Together, Let Not Man Separate", "존 파이퍼 · Desiring God · 2007.06.24", "결혼과 이혼에 관한 예수의 가르침에서 결혼의 언약적 의미를 설명합니다.", "https://www.desiringgod.org/messages/what-god-has-joined-together-let-not-man-separate-part-1"],
 ["MRK", 10, 32, 45, true, "Greatness, Humility, Servanthood", "존 파이퍼 · Desiring God · 2009.08.30", "예수가 섬기는 자로 오셨다는 말씀을 따라 참된 위대함을 설명합니다.", "https://www.desiringgod.org/messages/greatness-humility-servanthood"],
 ["LUK", 10, 25, 37, true, "Toward Need, Not Comfort", "존 파이퍼 · Desiring God · 2024.08.07", "선한 사마리아 사람의 비유를 통해 필요가 있는 곳으로 향하는 사랑을 설명합니다.", "https://www.desiringgod.org/messages/toward-need-not-comfort"],
 ["JHN", 1, 1, 3, true, "In the Beginning Was the Word", "존 파이퍼 · Desiring God · 2008.09.21", "요한복음의 첫 구절에서 말씀의 영원성과 창조주 되심을 묵상합니다.", "https://www.desiringgod.org/messages/in-the-beginning-was-the-word"],
-["JHN", 1, 14, 18, true, "The Word Was Made Flesh", "존 파이퍼 · Desiring God · 2001.12.23", "말씀이 육신이 되어 우리 가운데 거하신 성육신의 은혜를 설명합니다.", "https://www.desiringgod.org/messages/the-word-was-made-flesh"],
+["JHN", 1, 1, 18, true, "The Word Was Made Flesh", "존 파이퍼 · Desiring God · 2001.12.23", "말씀이 육신이 되어 우리 가운데 거하신 성육신의 은혜를 설명합니다.", "https://www.desiringgod.org/messages/the-word-was-made-flesh"],
 ["JHN", 10, 1, 21, true, "My Abandoned Life for Your Abundant Life", "존 파이퍼 · Desiring God · 2011.08.06", "선한 목자가 자기 목숨을 버려 양에게 풍성한 생명을 주시는 은혜를 다룹니다.", "https://www.desiringgod.org/messages/my-abandoned-life-for-your-abundant-life--2"],
 ["JHN", 10, 11, 18, true, "I Have Other Sheep That Are Not of This Fold", "존 파이퍼 · Desiring God · 2011.08.13", "선한 목자 예수가 다른 양들까지 한 무리로 모으시는 선교적 비전을 살핍니다.", "https://www.desiringgod.org/messages/i-have-other-sheep-that-are-not-of-this-fold--2"],
 ["JHN", 14, 1, 11, true, "I Am the Way, the Truth, and the Life", "존 파이퍼 · Desiring God · 2012.03.23", "예수가 길이요 진리요 생명이시라는 선언이 제자들의 근심을 어떻게 다스리는지 설명합니다.", "https://www.desiringgod.org/messages/i-am-the-way-the-truth-and-the-life"],
@@ -417,16 +418,16 @@ sermons.push(...[
 ["1CO", 15, 12, 20, true, "Six Gifts of the Resurrection", "존 파이퍼 · Desiring God · 1991.03.31", "부활이 신자에게 주는 여섯 가지 선물을 고린도전서 15장에서 설명합니다.", "https://www.desiringgod.org/messages/six-gifts-of-the-resurrection"],
 ["1CO", 15, 50, 58, true, "What Happens When You Die? The Dead Will Be Raised Imperishable", "존 파이퍼 · Desiring God · 1993.07.25", "죽은 자가 썩지 않는 몸으로 다시 살아나리라는 소망과 현재의 수고를 다룹니다.", "https://www.desiringgod.org/messages/what-happens-when-you-die-the-dead-will-be-raised-imperishable"],
 ["GAL", 2, 1, 10, true, "That the Truth of the Gospel Be Preserved for You", "존 파이퍼 · Desiring God · 1983.02.20", "복음의 진리가 후대 신자를 위해 보존되어야 한다는 바울의 열심을 다룹니다.", "https://www.desiringgod.org/messages/that-the-truth-of-the-gospel-be-preserved-for-you"],
-["GAL", 2, 17, 21, true, "The God Who Strengthens His People", "존 파이퍼 · Desiring God · 1996.06.27", "그리스도와 함께 죽고 그리스도 안에서 사는 삶을 갈라디아서 2:20에서 묵상합니다.", "https://www.desiringgod.org/messages/the-god-who-strengthens-his-people-part-2"],
-["GAL", 5, 1, 6, true, "For Freedom Christ Has Set Us Free", "존 파이퍼 · Desiring God · 1983.05.29", "그리스도께서 주신 자유가 무엇이며 왜 율법의 멍에로 돌아가지 말아야 하는지 설명합니다.", "https://www.desiringgod.org/messages/for-freedom-christ-has-set-us-free"],
+["GAL", 2, 20, 20, true, "The God Who Strengthens His People", "존 파이퍼 · Desiring God · 1996.06.27", "그리스도와 함께 죽고 그리스도 안에서 사는 삶을 갈라디아서 2:20에서 묵상합니다.", "https://www.desiringgod.org/messages/the-god-who-strengthens-his-people-part-2"],
+["GAL", 5, 1, 5, true, "For Freedom Christ Has Set Us Free", "존 파이퍼 · Desiring God · 1983.05.29", "그리스도께서 주신 자유가 무엇이며 왜 율법의 멍에로 돌아가지 말아야 하는지 설명합니다.", "https://www.desiringgod.org/messages/for-freedom-christ-has-set-us-free"],
 ["GAL", 5, 16, 18, true, "The War Within", "존 파이퍼 · Desiring God · 1983.06.19", "성령을 따라 사는 삶과 육체의 욕망 사이의 싸움을 갈라디아서 5장에서 다룹니다.", "https://www.desiringgod.org/messages/the-war-within-flesh-versus-spirit"],
 ["EPH", 2, 1, 10, true, "Why Do We Need to Be Born Again?", "존 파이퍼 · Desiring God · 2007.12.09", "죄로 죽은 사람이 은혜로 살아나 하나님의 선한 일을 위해 지으심을 받는 것을 설명합니다.", "https://www.desiringgod.org/messages/why-do-we-need-to-be-born-again"],
 ["EPH", 2, 11, 16, true, "From Bloodlines to Bloodline", "존 파이퍼 · Desiring God · 2012.01.14", "그리스도의 피가 인종과 민족의 담을 허물고 한 몸을 세우는 화목의 복음을 다룹니다.", "https://www.desiringgod.org/messages/from-bloodlines-to-bloodline"],
 ["EPH", 6, 4, 4, true, "Raising Children Who Hope in the Triumph of God", "존 파이퍼 · Desiring God · 1988.05.08", "자녀를 주의 훈계로 양육하며 하나님의 승리에 대한 소망을 심어 주는 부모의 사명을 다룹니다.", "https://www.desiringgod.org/messages/raising-children-who-hope-in-the-triumph-of-god"],
 ["EPH", 6, 10, 20, true, "Spiritual Warfare and Prayer", "존 파이퍼 · Desiring God · 1999.11.08", "하나님의 전신갑주를 입고 영적 전쟁 가운데 기도로 서는 신자의 삶을 설명합니다.", "https://www.desiringgod.org/messages/spiritual-warfare-and-prayer"],
-["PHP", 2, 1, 11, true, "The Mind of Christ", "존 파이퍼 · Desiring God · 2008.08.31", "그리스도께서 자신을 낮추시고 십자가까지 순종하신 마음을 품으라는 권면을 설명합니다.", "https://www.desiringgod.org/messages/the-mind-of-christ"],
+["PHP", 2, 1, 30, true, "The Mind of Christ", "존 파이퍼 · Desiring God · 2008.08.31", "그리스도께서 자신을 낮추시고 십자가까지 순종하신 마음을 품으라는 권면을 설명합니다.", "https://www.desiringgod.org/messages/the-mind-of-christ"],
 ["PHP", 2, 3, 8, true, "The Humbled Win the World", "데이비드 매디스 · Desiring God · 2022.03.06", "다른 사람을 자기보다 낫게 여기는 겸손이 그리스도의 마음과 어떻게 연결되는지 다룹니다.", "https://www.desiringgod.org/messages/the-humbled-win-the-world"],
-["PHP", 4, 4, 9, true, "His Power, Your Body, Our Home", "데이비드 매디스 · Desiring God · 2024.07.06", "빌립보서 3:20–4:1을 통해 하늘 시민으로서 부끄러움 없이 서는 삶을 다룹니다.", "https://www.desiringgod.org/messages/his-power-your-body-our-home"],
+["PHP", 4, 1, 1, true, "His Power, Your Body, Our Home", "데이비드 매디스 · Desiring God · 2024.07.06", "빌립보서 3:20–4:1을 통해 하늘 시민으로서 부끄러움 없이 서는 삶을 다룹니다.", "https://www.desiringgod.org/messages/his-power-your-body-our-home"],
 ["PHP", 4, 11, 13, true, "The Secret of Christ-Magnifying Contentment as the Path to Costly Love", "존 파이퍼 · Desiring God · 2020.02.20", "빌립보서 4:11-13의 자족이 그리스도를 높이며 사랑하는 삶으로 이어지는 비결을 설명합니다.", "https://www.desiringgod.org/messages/the-secret-of-christ-magnifying-contentment-as-the-path-to-costly-love"],
 ["COL", 1, 9, 20, true, "All Things Were Created Through Him and for Him", "존 파이퍼 · Desiring God · 2007.08.12", "만물이 그리스도로 말미암아 지어지고 그분을 위해 존재한다는 골로새서의 찬가를 설명합니다.", "https://www.desiringgod.org/messages/all-things-were-created-through-him-and-for-him"],
 ["COL", 1, 15, 23, true, "The Hope of the Gospel", "존 파이퍼 · Desiring God · 1986.04.20", "그리스도의 십자가로 화목하게 하신 복음의 소망을 골로새서 1장에서 다룹니다.", "https://www.desiringgod.org/messages/the-hope-of-the-gospel"],
